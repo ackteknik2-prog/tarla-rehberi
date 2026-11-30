@@ -132,6 +132,19 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 #qrBox img,#qrBox canvas{width:220px;height:220px;image-rendering:pixelated;background:#fff;padding:8px;border-radius:10px}
 a.wa{flex:1;text-align:center;padding:12px;border-radius:12px;background:#25d366;color:#fff;font-weight:700;text-decoration:none}
 .diagram{width:100%;max-width:100%;height:auto;margin-top:8px}
+.sketch{margin-top:10px;padding:8px 6px 4px;border-radius:14px;border:1px solid var(--line);color:#34332e;
+  background:radial-gradient(circle at 30% 20%,#fffdf6,#f4efe2);box-shadow:inset 0 0 18px rgba(120,100,60,.12)}
+.sketch svg{display:block;width:100%;height:auto}
+@media (prefers-color-scheme:dark){.sketch{color:#e4dfcf;background:radial-gradient(circle at 30% 20%,#2a2d22,#1c1f16)}}
+.bigstat{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:6px 8px;margin-top:12px;color:var(--muted);font-size:.95rem}
+.bigstat b{font:700 2.1rem/1 var(--display);color:var(--accent);font-variant-numeric:tabular-nums}
+label.dist{display:grid;grid-template-columns:38px 1fr 96px;gap:10px;align-items:center;padding:12px 0;border-bottom:1px dashed var(--line);flex-direction:row}
+label.dist:last-of-type{border-bottom:0}
+label.dist i{font:700 1.15rem/1 var(--display);font-style:normal;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;
+  background:linear-gradient(180deg,var(--accent2),var(--accent));box-shadow:0 2px 6px rgba(224,98,26,.35)}
+label.dist b{display:block;color:var(--fg);font-size:.98rem}
+label.dist small{display:block;font-size:.8rem;line-height:1.3;margin-top:2px}
+label.dist input{text-align:right;font:700 1.15rem var(--display)}
 </style>
 </head>
 <body>
@@ -336,31 +349,115 @@ a.wa{flex:1;text-align:center;padding:12px;border-radius:12px;background:#25d366
 <!-- ============ MESAFE ============ -->
 <section id="tab-dist" class="tab" hidden>
   <div class="card">
-    <h2>Traktör – ekipman mesafeleri</h2>
-    <div class="note">Program, telefonun konumundan geriye doğru bu mesafeleri ölçerek makinenin işlediği yeri hesaplar. Böylece sapma telefona göre değil makineye göre gösterilir.</div>
-    <svg class="diagram" viewBox="0 0 360 120" role="img" aria-label="Telefon, arka aks, askı noktası ve makine merkezi arasındaki mesafeler">
-      <rect x="170" y="35" width="150" height="50" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
-      <circle cx="200" cy="85" r="18" fill="none" stroke="currentColor" stroke-width="2"/>
-      <circle cx="295" cy="88" r="11" fill="none" stroke="currentColor" stroke-width="2"/>
-      <rect x="215" y="40" width="22" height="16" rx="3" fill="var(--accent)"/>
-      <text x="226" y="30" font-size="11" text-anchor="middle" fill="currentColor">telefon</text>
-      <line x1="140" y1="72" x2="170" y2="72" stroke="currentColor" stroke-width="3"/>
-      <rect x="40" y="55" width="100" height="34" rx="4" fill="var(--soil)" opacity=".7"/>
-      <text x="90" y="50" font-size="11" text-anchor="middle" fill="currentColor">makine</text>
-      <g stroke="var(--accent)" stroke-width="1.5"><line x1="200" y1="108" x2="226" y2="108"/><line x1="170" y1="114" x2="200" y2="114"/><line x1="90" y1="108" x2="170" y2="108"/></g>
-      <text x="213" y="104" font-size="10" text-anchor="middle" fill="currentColor">A</text>
-      <text x="185" y="104" font-size="10" text-anchor="middle" fill="currentColor">B</text>
-      <text x="130" y="104" font-size="10" text-anchor="middle" fill="currentColor">C</text>
-      <circle cx="90" cy="72" r="3" fill="currentColor"/>
+    <h2>Traktör – makine mesafeleri</h2>
+    <div class="note">Program telefonun konumundan geriye doğru bu mesafeleri sayarak makinenin işlediği yeri bulur. Böylece sapma telefona göre değil, makineye göre gösterilir.</div>
+    <div class="sketch">
+    <svg viewBox="0 0 420 254" role="img" aria-label="Karakalem çizim: kabinli traktör ve arkasında asılı ilaç makinesi; telefon, arka aks, askı noktası ve ilaçlama bomu arasındaki A, B, C mesafeleri">
+      <defs>
+        <filter id="pencil" x="-5%" y="-5%" width="110%" height="110%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="4" result="n"/>
+          <feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/>
+        </filter>
+        <pattern id="hatch" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><line x1="0" y1="0" x2="0" y2="4.5" stroke="currentColor" stroke-width=".8" opacity=".5"/></pattern>
+        <pattern id="hatchL" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-42)"><line x1="0" y1="0" x2="0" y2="7" stroke="currentColor" stroke-width=".6" opacity=".3"/></pattern>
+        <pattern id="hatchX" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V5M0 0H5" stroke="currentColor" stroke-width=".6" opacity=".45"/></pattern>
+        <marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="var(--accent)"/></marker>
+        <g id="sk">
+          <!-- zemin -->
+          <path d="M8 213 Q58 210 108 213 T208 213 T308 212 T412 213" stroke-width="1.4"/>
+          <path d="M20 216l4-6M26 216l2-5M140 217l3-6M300 217l4-5M330 216l2-6M392 216l3-5" stroke-width=".9" opacity=".6"/>
+          <!-- arka tekerlek -->
+          <circle cx="262" cy="166" r="46" stroke-width="2.2"/>
+          <circle cx="262" cy="166" r="43" stroke-width="6" stroke-dasharray="4 10" opacity=".55"/>
+          <circle cx="262" cy="166" r="38" stroke-width="1.2"/>
+          <circle cx="262" cy="166" r="25" fill="url(#hatchL)" stroke-width="1.6"/>
+          <circle cx="262" cy="166" r="9" fill="url(#hatch)" stroke-width="1.4"/>
+          <path d="M262 141v-4M287 166h4M262 191v4M237 166h-4" stroke-width="1"/>
+          <!-- ön tekerlek -->
+          <circle cx="368" cy="185" r="28" stroke-width="2"/>
+          <circle cx="368" cy="185" r="25.5" stroke-width="4" stroke-dasharray="3 7" opacity=".55"/>
+          <circle cx="368" cy="185" r="16" fill="url(#hatchL)" stroke-width="1.4"/>
+          <circle cx="368" cy="185" r="5.5" fill="url(#hatch)" stroke-width="1.2"/>
+          <!-- çamurluk -->
+          <path d="M206 154 A57 57 0 0 1 318 150" stroke-width="2"/>
+          <path d="M212 156 A51 51 0 0 1 312 152" stroke-width="1" opacity=".6"/>
+          <!-- şanzıman / gövde -->
+          <path d="M296 156 L340 158 L346 176 L318 176" stroke-width="1.6" fill="url(#hatchX)"/>
+          <!-- kaput -->
+          <path d="M300 104 L388 108 Q404 110 404 124 L402 152 L300 154 Z" stroke-width="2" fill="url(#hatchL)"/>
+          <path d="M312 113 L378 115 M312 120 L370 121" stroke-width="1" opacity=".6"/>
+          <path d="M398 114 V150 M393 116 V150" stroke-width="1"/>
+          <path d="M393 124h9M393 132h9M393 140h9" stroke-width=".9"/>
+          <circle cx="390" cy="116" r="3" stroke-width="1.2"/>
+          <path d="M340 154 L346 176" stroke-width="1"/>
+          <!-- ön ağırlık -->
+          <path d="M402 156 h10 v20 h-14" stroke-width="1.6" fill="url(#hatch)"/>
+          <!-- egzoz -->
+          <path d="M309 106 V46" stroke-width="3"/>
+          <path d="M305 46 h8" stroke-width="2"/>
+          <!-- kabin -->
+          <path d="M214 46 Q258 37 306 45 L306 52 L214 53 Z" stroke-width="1.8" fill="url(#hatch)"/>
+          <path d="M224 53 L218 148 M300 52 L298 152" stroke-width="2.2"/>
+          <path d="M228 60 L292 59 L296 118 L230 124 Z" stroke-width="1.2" fill="url(#hatchL)"/>
+          <path d="M262 60 L263 122" stroke-width="1.1"/>
+          <path d="M240 128 L252 128 M242 140 L254 140" stroke-width="1.2"/>
+          <path d="M276 104 L286 116" stroke-width="1.4"/>
+          <ellipse cx="274" cy="102" rx="8" ry="2.6" stroke-width="1.2"/>
+          <path d="M238 100 Q240 86 250 88 L252 112 L240 114 Z" stroke-width="1.1" fill="url(#hatch)"/>
+          <!-- üç nokta askı -->
+          <path d="M224 172 L186 172" stroke-width="2.6"/>
+          <path d="M226 128 L188 140" stroke-width="2"/>
+          <circle cx="186" cy="172" r="3.5" stroke-width="1.4"/>
+          <!-- ilaç makinesi: çatı, depo, pompa, katlanmış bom -->
+          <path d="M184 126 V184 M176 184 H190" stroke-width="2"/>
+          <rect x="94" y="104" width="84" height="66" rx="20" stroke-width="2"/>
+          <path d="M98 146 Q136 156 174 146 L172 158 Q136 168 100 158 Z" fill="url(#hatch)" stroke-width=".8"/>
+          <path d="M104 124 Q136 114 168 124" stroke-width="1" opacity=".55"/>
+          <ellipse cx="136" cy="104" rx="13" ry="4" stroke-width="1.6"/>
+          <path d="M128 100 h16 v-5 h-16 z" stroke-width="1.3" fill="url(#hatch)"/>
+          <path d="M112 116 v8 M112 130 v8" stroke-width="1" opacity=".7"/>
+          <circle cx="156" cy="182" r="7" stroke-width="1.5" fill="url(#hatchL)"/>
+          <path d="M149 182 H120 L100 188" stroke-width="1.2"/>
+          <path d="M94 176 L178 176 M96 170 L94 190 M176 170 L178 190" stroke-width="1.8"/>
+          <rect x="78" y="58" width="9" height="134" rx="2" stroke-width="1.8" fill="url(#hatchL)"/>
+          <path d="M87 70 L104 104 M87 182 L96 176" stroke-width="1.5"/>
+          <path d="M78 72h-5M78 88h-5M78 104h-5M78 120h-5M78 136h-5M78 152h-5M78 168h-5M78 184h-5" stroke-width="1.2"/>
+          <path d="M72 72l-3 4M72 104l-3 4M72 136l-3 4M72 168l-3 4" stroke-width=".8" opacity=".6"/>
+        </g>
+      </defs>
+      <g class="pencil" filter="url(#pencil)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#sk"/>
+        <use href="#sk" transform="translate(1.1 -.8)" opacity=".3"/>
+      </g>
+      <!-- telefon -->
+      <rect x="280" y="76" width="9" height="15" rx="2" fill="var(--accent)" stroke="#fff" stroke-width="1"/>
+      <text x="284" y="70" font-size="11" text-anchor="middle" fill="var(--accent)" font-weight="700">telefon</text>
+      <text x="136" y="92" font-size="10.5" text-anchor="middle" fill="currentColor" opacity=".75">ilaç makinesi</text>
+      <!-- ölçü çizgileri -->
+      <g stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="3 3" opacity=".8">
+        <path d="M284 92 V236M262 166 V236M186 172 V236M82 192 V236"/>
+      </g>
+      <g stroke="var(--accent)" stroke-width="1.8" marker-start="url(#arr)" marker-end="url(#arr)">
+        <path d="M264 230 H282"/><path d="M188 230 H260"/><path d="M84 230 H184"/>
+      </g>
+      <g font-size="13" font-weight="700" text-anchor="middle" fill="var(--accent)">
+        <text x="273" y="224">A</text><text x="224" y="224">B</text><text x="134" y="224">C</text>
+      </g>
+      <g font-size="9" text-anchor="middle" fill="currentColor" opacity=".7">
+        <text x="262" y="246">arka aks</text><text x="186" y="246">askı noktası</text><text x="82" y="246">iş merkezi (bom)</text>
+      </g>
     </svg>
-    <div class="grid">
-      <label>A · Telefon → arka aks (m)<input id="dPhone" type="number" step="0.05" min="-3" max="5"></label>
-      <label>B · Arka aks → askı / çeki noktası (m)<input id="dHitch" type="number" step="0.05" min="0" max="5"></label>
-      <label>C · Askı noktası → makine iş merkezi (m)<input id="dCenter" type="number" step="0.05" min="0" max="15"></label>
-      <label>Yana kayıklık, sağ + (m)<input id="dLat" type="number" step="0.05" min="-3" max="3"></label>
     </div>
-    <div class="note">Telefon arka aksın önündeyse A artı, arkasındaysa eksi gir. Telefonu kabinde hep aynı yere sabitle. C boş bırakılırsa makine uzunluğunun yarısı kullanılır.</div>
-    <div class="row"><button id="dAuto">Makine uzunluğundan C'yi hesapla</button></div>
+    <div class="bigstat"><span>Makinenin iş merkezi telefonun</span><b id="dTotal">–</b><span>gerisinde</span></div>
+  </div>
+  <div class="card">
+    <h2>Ölçüleri gir</h2>
+    <div class="note">Metreyle ölç, metre cinsinden yaz (örn. 1,25). Telefonu kabinde hep aynı yere sabitle.</div>
+    <label class="dist"><i>A</i><span><b>Telefon → arka aks</b><small>Telefon arka aksın önündeyse artı, arkasındaysa eksi yaz.</small></span><input id="dPhone" type="number" inputmode="decimal" step="0.05" min="-3" max="5"></label>
+    <label class="dist"><i>B</i><span><b>Arka aks → askı / çeki noktası</b><small>Alt bağlantı kollarının makineye takıldığı pim.</small></span><input id="dHitch" type="number" inputmode="decimal" step="0.05" min="0" max="5"></label>
+    <label class="dist"><i>C</i><span><b>Askı noktası → makinenin iş yeri</b><small>Pullukta gövdelerin ortası, ilaç makinesinde bom, mibzerde gömücüler. Boş bırakırsan makine boyunun yarısı alınır.</small></span><input id="dCenter" type="number" inputmode="decimal" step="0.05" min="0" max="15"></label>
+    <label class="dist"><i>↔</i><span><b>Yana kayıklık</b><small>Makine traktörün ortasında değilse: sağa kaykıksa artı, sola kaykıksa eksi.</small></span><input id="dLat" type="number" inputmode="decimal" step="0.05" min="-3" max="3"></label>
+    <div class="row"><button id="dAuto">C'yi makine boyundan hesapla</button></div>
     <div class="msg" id="dMsg"></div>
   </div>
 </section>
@@ -641,7 +738,7 @@ function buildPlan(){
 }
 function renderSummary(){
   try{renderAdvice()}catch(e){}
-  const sr=spdRange();$("spdRec").textContent=`öneri ${sr[0]}–${sr[1]}`;
+  const sr=spdRange();$("spdRec").textContent=`öneri ${sr[0]}–${sr[1]}`;$("dTotal").textContent=fmt(implBack(),2)+" m";
   const box=$("summary");box.innerHTML="";
   const h=document.createElement("h2");h.textContent="Plan";box.appendChild(h);
   const add=t=>{const d=document.createElement("div");d.textContent="• "+t;box.appendChild(d)};
