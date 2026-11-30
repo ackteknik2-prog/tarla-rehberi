@@ -1,0 +1,76 @@
+TARLA REHBERİ – TELEFONA KURULUM
+=================================
+
+Bu uygulama bir "web uygulaması"dır (PWA). Telefona bir kere yüklenince
+ana ekranda simgesi olur, normal uygulama gibi tam ekran açılır ve
+tarlada internet olmasa da çalışır (parsel sorgu hariç).
+
+Telefonun GPS'ine erişebilmesi için dosyaların bir "https://" adresinde
+durması gerekir. Bunun için bir kere ücretsiz bir siteye yüklemen lazım.
+
+
+1) DOSYALARI İNTERNETE KOY (bilgisayardan, 5 dakika)
+----------------------------------------------------
+Yol A – Netlify (en kolayı):
+  1. Bilgisayarda https://app.netlify.com/drop adresini aç.
+  2. Ücretsiz hesap aç (e-posta ile).
+  3. "TarlaRehberi" klasörünü olduğu gibi sayfadaki kutuya sürükle-bırak.
+  4. Sana https://xxxx.netlify.app gibi bir adres verir. Bu adresi not al.
+
+Yol B – GitHub Pages:
+  1. github.com'da ücretsiz hesap aç, yeni bir depo (repository) oluştur.
+  2. "Add file > Upload files" ile bu klasördeki dosyaların hepsini yükle.
+  3. Settings > Pages > Branch: main > Save.
+  4. Adres: https://KULLANICIADIN.github.io/DEPOADI/
+
+
+2) TELEFONA KUR (teknolojiden anlamayan biri için 3 adım)
+---------------------------------------------------------
+Bunu bir kere sen yaparsın, sonrası çok kolay:
+  - Kendi telefonunda uygulamayı aç, sağ üstteki "Paylaş" düğmesine bas.
+  - "WhatsApp ile gönder"e bas, karşıdaki kişiye gönder.
+    (Ya da yanındaysa çıkan QR kodu onun telefon kamerasına okut.)
+
+Karşıdaki kişi sadece şunu yapar:
+  1. WhatsApp'ta gelen bağlantıya dokunur.
+  2. Açılan sayfada en üstteki turuncu "Uygulamayı telefona yükle"
+     düğmesine basar, "Yükle" der.
+  3. Konum izni sorunca "İzin ver" der.
+  Bitti. Ana ekranda "Tarla Rehberi" simgesi çıkar, hep oradan açar.
+
+  iPhone'da turuncu düğme yerine kısa tarif çıkar: Safari'de alttaki
+  Paylaş (kare içinde yukarı ok) > "Ana Ekrana Ekle".
+
+
+3) İSTERSEN GERÇEK APK (Android kurulum dosyası)
+------------------------------------------------
+  1. Adım 1'deki adresi https://www.pwabuilder.com sitesine yapıştır.
+  2. "Package for stores" > "Android" > "Download".
+  3. İnen zip içindeki .apk dosyasını telefona atıp kur
+     (telefon "bilinmeyen kaynak" izni isteyebilir).
+
+
+KULLANIM
+--------
+  Piyasa sekmesi : Kaman zirai hava (7 gün, don / ilaçlama uyarısı, toprak
+                   sıcaklığı), Kırşehir Ticaret Borsası hububat fiyatları ve
+                   2. el traktör / ekipman ilanlarına bağlantılar. Veriler günde
+                   bir kez, uygulama internetliyken açılınca güncellenir; sonra
+                   internetsiz de son veriler görünür.
+  Tarla sekmesi  : Kaman'daki mahalle / köyü seç, ada ve parsel yaz, "Parseli sorgula".
+                   TKGM günde belli sayıda sorguya izin veriyor; sınır dolarsa
+                   parselsorgu.tkgm.gov.tr'den KML indirip "Dosyadan" ile yükle.
+                   Veya traktörle köşeleri gezip "Köşe ekle".
+  Traktör sekmesi: Modelini seç ya da ölçüleri elle gir.
+  Ekipman sekmesi: Makineyi seç (pulluk, diskaro, mibzer…) ya da elle gir.
+  Mesafe sekmesi : Telefon, arka aks, askı noktası ve makine arası mesafeler.
+  3B görünüm     : Sürüş ekranı traktörün arkasından ve yukarıdan bakar; uydu
+                   görüntüsü, arazi yüksekliği ve eğim (yokuş / yan eğim) görünür.
+                   Bir tarlanın arazisi ilk açılışta internetle iner, sonra telefonda
+                   kalır. "Üstten harita" düğmesiyle eski düz haritaya geçilir.
+  Sürüş sekmesi  : "GPS'i başlat". Ekran nereden başlayacağını, hangi yöne
+                   gideceğini ve kaç cm sağa/sola çekeceğini gösterir.
+
+ÖNEMLİ: Telefon GPS'i genelde ±3-5 m hata yapar. Yön, başlangıç ve pas
+sırası için güvenilirdir; santim hassasiyeti için RTK GPS alıcısı gerekir.
+Telefonu kabinde hep aynı yere sabitle.

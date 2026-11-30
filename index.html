@@ -1,0 +1,1180 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tarla Rehberi</title>
+<meta name="theme-color" content="#2f3a1f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@600;700&display=swap">
+<style>
+/* Düzen: üstte başlık, ortada aktif sekme, altta sabit sekme çubuğu */
+:root{
+  --bg:#efeadc; --panel:#fffdf7; --fg:#22261a; --muted:#6a6f5a; --line:#ddd6c2;
+  --field:#d9c98f; --soil:#6b4428; --accent:#e0621a; --accent2:#f08a2c; --ok:#3d8b37; --warn:#d49a12; --bad:#c8372d; --nav:#263018; --navfg:#eef0dc;
+  --shadow:0 1px 2px rgba(40,35,20,.08),0 4px 14px rgba(40,35,20,.08);
+  --display:"Barlow Condensed","Arial Narrow",Arial,sans-serif;
+  --body:"Barlow",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#12140d; --panel:#1c2015; --fg:#eef0e4; --muted:#a3a993; --line:#343a29;
+  --field:#7d6f3f; --soil:#4a2f1b; --accent:#ff7a2e; --accent2:#ffa04a; --ok:#5cc45c; --warn:#e6b030; --bad:#ff5a4f; --nav:#0b0d07; --navfg:#e9ecd9;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.3);
+  color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--fg);font:16px/1.4 var(--body);
+  padding:env(safe-area-inset-top,0px) max(12px,env(safe-area-inset-right,0px)) calc(76px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  margin:0 calc(-1*max(12px,env(safe-area-inset-right,0px))) 10px;padding:12px max(12px,env(safe-area-inset-right,0px));
+  background:linear-gradient(135deg,#34421f 0%,#263018 60%,#3b2a17 100%);color:#f3f0e0;border-radius:0 0 18px 18px;box-shadow:var(--shadow)}
+header .brand{display:flex;align-items:center;gap:10px}
+header .brand img{width:34px;height:34px;border-radius:9px;box-shadow:0 0 0 2px rgba(255,255,255,.15)}
+header small{display:block;font:600 .72rem var(--body);opacity:.7;letter-spacing:.08em;text-transform:uppercase}
+header .pill{background:rgba(255,255,255,.14);color:#f3f0e0}
+h1{font:700 1.6rem/1 var(--display);letter-spacing:.02em;margin:0}
+h2{display:flex;align-items:center;gap:8px}
+h2::before{content:"";width:5px;height:1.05em;border-radius:3px;background:linear-gradient(var(--accent2),var(--accent))}
+h2{font:700 1.35rem/1.1 var(--display);margin:0 0 8px}
+.pill{font:600 .85rem var(--body);padding:4px 10px;border-radius:999px;background:var(--line);color:var(--fg);white-space:nowrap}
+.pill.ok{background:var(--ok);color:#fff}.pill.warn{background:var(--warn);color:#000}.pill.bad{background:var(--bad);color:#fff}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px;box-shadow:var(--shadow)}
+#mapWrap{position:relative;background:#7f8f4e;border-radius:18px;overflow:hidden;box-shadow:var(--shadow),inset 0 0 0 1px rgba(0,0,0,.15)}
+#instr{color:var(--accent)}
+canvas{display:block;width:100%;height:40vh;min-height:230px}
+#mapTag{position:absolute;left:8px;top:8px;font-size:.8rem;background:var(--warn);color:#000;padding:2px 8px;border-radius:4px}
+#followBtn{position:absolute;right:10px;bottom:10px;flex:none;padding:8px 12px;font-size:.85rem;border-radius:999px;border:0;
+  background:rgba(20,24,12,.72);color:#fff;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);box-shadow:0 2px 8px rgba(0,0,0,.3)}
+#instr{font:700 2.3rem/1.05 var(--display);text-transform:uppercase}
+#sub{font-size:1.05rem;color:var(--muted);margin-top:4px}
+.bar{display:grid;grid-template-columns:repeat(11,1fr);gap:4px;margin-top:10px}
+.bar i{height:24px;border-radius:6px;background:var(--line);box-shadow:inset 0 -2px 0 rgba(0,0,0,.08)}
+.bar i.c{outline:2px solid var(--fg);outline-offset:-2px}
+.bar i.on{background:var(--ok)}.bar i.on.w{background:var(--warn)}.bar i.on.b{background:var(--bad)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.stats div{min-width:0;background:var(--bg);border-radius:12px;padding:8px 10px}
+.stats b{display:block;font:700 1.6rem/1 var(--display);font-variant-numeric:tabular-nums}
+.stats span{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+button{font:600 1rem var(--body);padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);flex:1 1 auto;cursor:pointer;
+  box-shadow:0 1px 0 rgba(0,0,0,.05);transition:transform .08s}
+button:active{transform:scale(.97)}
+button.main{background:linear-gradient(180deg,var(--accent2),var(--accent));border-color:transparent;color:#fff;box-shadow:0 3px 10px rgba(224,98,26,.35)}
+button:disabled{opacity:.5}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:10px}
+label{font-size:.85rem;color:var(--muted);display:flex;flex-direction:column;gap:4px;min-width:0}
+input,select{font:600 1.05rem var(--body);padding:10px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);width:100%;min-width:0}
+.note{font-size:.85rem;color:var(--muted);margin-top:6px}
+.msg{margin-top:8px;font-size:.92rem}
+.msg.err{color:var(--bad)}
+.seg{display:flex;gap:4px;padding:4px;background:var(--line);border-radius:14px;margin-bottom:10px}
+.seg button{border:0;border-radius:10px;padding:9px 6px;font-size:.9rem;background:transparent;box-shadow:none}
+.seg button[aria-selected="true"]{background:var(--panel);color:var(--fg);box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.list{display:flex;flex-direction:column;gap:6px;max-height:46vh;overflow:auto;margin-top:8px}
+.item{display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.item.sel{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.item small{color:var(--muted);display:block;font-weight:400;font-size:.8rem}
+.item .dim{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:.85rem;text-align:right}
+.tag{font-size:.7rem;padding:1px 6px;border-radius:4px;background:var(--line);margin-left:4px;font-weight:600}
+.tag.est{background:var(--warn);color:#000}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:.92rem;margin-top:8px}
+.kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600}
+.wx{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;font-size:.92rem;margin-top:8px;align-items:baseline}
+.wx .d{font-weight:600}.wx .t{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.wx .s{color:var(--muted);font-size:.82rem;grid-column:1/-1;margin:-2px 0 6px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.big{font:700 2.2rem/1 var(--display);font-variant-numeric:tabular-nums}
+.price{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin-top:8px;font-size:.95rem}
+.price span:nth-child(even){font-weight:600;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.links{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.links a{display:block;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);text-decoration:none;font-weight:600}
+.links a small{display:block;font-weight:400;color:var(--muted)}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(6,1fr);background:var(--nav);
+  padding:6px max(4px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px));z-index:5}
+nav{border-radius:18px 18px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,.2)}
+nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button{background:transparent;border:0;box-shadow:none;color:var(--navfg);opacity:.62;padding:6px 1px;font-size:.66rem;min-width:0;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button b{font:700 .95rem/1 var(--display)}
+nav button[aria-selected="true"]{opacity:1;color:var(--accent2);background:rgba(255,255,255,.07)}
+#map3d{display:block;width:100%;height:52vh;min-height:280px}
+#viewBtn{position:absolute;right:10px;top:10px;flex:none;padding:7px 12px;font-size:.85rem;border-radius:999px;border:0;background:rgba(20,24,12,.72);color:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+#slopeHud{position:absolute;left:10px;top:10px;padding:7px 10px;border-radius:12px;background:rgba(20,24,12,.75);color:#fff;font-size:.8rem;line-height:1.35;max-width:62%}
+#slopeHud b{font:700 1.05rem/1.1 var(--display)}
+#v3Status{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(20,24,12,.8);color:#fff;padding:8px 12px;border-radius:10px;font-size:.85rem;text-align:center;max-width:80%}
+#attrib{position:absolute;right:6px;bottom:2px;font-size:.58rem;color:#fff;text-shadow:0 0 3px #000;opacity:.85;pointer-events:none}
+.v3 #followBtn{bottom:22px}.v3 #speedo{bottom:22px}.v3 #mapTag{top:auto;bottom:118px;left:10px}
+#speedo{position:absolute;left:10px;bottom:10px;min-width:84px;padding:6px 10px;border-radius:14px;background:rgba(20,24,12,.78);color:#fff;
+  display:flex;flex-direction:column;align-items:center;line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.3);border:2px solid transparent}
+#speedo b{font:700 2rem/1 var(--display);font-variant-numeric:tabular-nums}
+#speedo span{font-size:.7rem;opacity:.8;margin-top:2px}
+#speedo small{font-size:.68rem;opacity:.85;margin-top:3px}
+#speedo.ok{border-color:var(--ok)}#speedo.warn{border-color:var(--warn)}#speedo.bad{border-color:var(--bad)}
+.card.install{background:linear-gradient(135deg,#fff4e6,#ffe7cc);border-color:#f3c48f}
+@media (prefers-color-scheme:dark){.card.install{background:linear-gradient(135deg,#3a2a17,#2a2013);border-color:#6b4a22}}
+.adv{display:grid;grid-template-columns:auto 1fr;gap:8px 10px;margin-top:6px;font-size:.93rem}
+.adv i{font-style:normal;font-size:1.2rem;line-height:1.2}
+.adv b{display:block}
+.item .del{flex:none;padding:6px 10px;font-size:.8rem;border-radius:8px}
+.item .grow{flex:1;min-width:0;text-align:left}
+dialog{border:0;border-radius:18px;padding:16px;max-width:min(92vw,380px);background:var(--panel);color:var(--fg);box-shadow:var(--shadow)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+#qrBox{display:flex;justify-content:center;margin:12px 0}
+#qrBox img,#qrBox canvas{width:220px;height:220px;image-rendering:pixelated;background:#fff;padding:8px;border-radius:10px}
+a.wa{flex:1;text-align:center;padding:12px;border-radius:12px;background:#25d366;color:#fff;font-weight:700;text-decoration:none}
+.diagram{width:100%;max-width:100%;height:auto;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="icon-192.png" alt=""><div><h1>Tarla Rehberi</h1><small>Kaman · GPS sürüş</small></div></div>
+  <div style="display:flex;gap:6px;align-items:center"><button id="shareBtn" class="pill" style="flex:none;border:0;padding:5px 10px">Paylaş</button><span id="gps" class="pill">GPS kapalı</span></div>
+</header>
+<dialog id="shareDlg">
+  <h2>Başka telefona yükle</h2>
+  <div class="note">Diğer telefonun kamerasıyla bu kodu okut ya da bağlantıyı WhatsApp'tan gönder. Açılınca "Uygulamayı telefona yükle" düğmesine basması yeterli.</div>
+  <div id="qrBox"></div>
+  <div class="note" id="shareUrl" style="word-break:break-all;text-align:center"></div>
+  <div class="row"><a id="waBtn" class="wa" target="_blank" rel="noopener">WhatsApp ile gönder</a></div>
+  <div class="row"><button id="shareClose">Kapat</button></div>
+</dialog>
+
+<!-- ============ SÜRÜŞ ============ -->
+<section id="tab-drive" class="tab">
+  <div class="card install" id="installCard" hidden>
+    <div class="row" style="margin-top:0;align-items:center;flex-wrap:nowrap">
+      <img src="icon-192.png" alt="" width="44" height="44" style="border-radius:10px;flex:none">
+      <div style="flex:1;min-width:0"><b>Telefona yükle</b><div class="note" style="margin:0" id="installTxt">Tek dokunuşla ana ekrana eklenir, internetsiz de açılır.</div></div>
+      <button id="installClose" aria-label="Kapat" style="flex:none;padding:8px 12px">✕</button>
+    </div>
+    <div class="row"><button id="installBtn" class="main">📲 Uygulamayı telefona yükle</button></div>
+  </div>
+  <div id="mapWrap"><canvas id="map"></canvas><canvas id="map3d" hidden></canvas><span id="mapTag" hidden></span>
+    <button id="viewBtn">Harita</button>
+    <div id="slopeHud" hidden></div>
+    <span id="v3Status" hidden></span>
+    <span id="attrib" hidden>Uydu: Esri, Maxar · Yükseklik: AWS Terrain Tiles</span>
+    <div id="speedo"><b id="spdVal">–</b><span>km/sa</span><small id="spdRec"></small></div><button id="followBtn">Traktörü takip et</button></div>
+  <div class="card">
+    <div id="instr">Bekleniyor</div>
+    <div id="sub"></div>
+    <div class="bar" id="bar"></div>
+    <div class="stats">
+      <div><b id="sPass">–</b><span>Pas</span></div>
+      <div><b id="sDev">–</b><span>Sapma</span></div>
+      <div><b id="sLeft">–</b><span>Sıra sonuna</span></div>
+    </div>
+    <div class="row">
+      <button id="prev">◀ Önceki pas</button>
+      <button id="next">Sonraki pas ▶</button>
+    </div>
+    <div class="row">
+      <button id="startGps" class="main">GPS'i başlat</button>
+      <button id="simBtn">Simülasyon</button>
+    </div>
+  </div>
+  <div class="card" id="summary"></div>
+</section>
+
+<!-- ============ TARLA ============ -->
+<section id="tab-field" class="tab" hidden>
+  <div class="card">
+    <h2>Tarlalarım</h2>
+    <div class="grid"><label>Şu anki tarlanın adı<input id="fsName" placeholder="örn. Dere tarlası"></label></div>
+    <div class="row"><button id="fsSave" class="main">Bu tarlayı kaydet</button></div>
+    <div id="fsMsg" class="msg"></div>
+    <div id="fsList" class="list"></div>
+  </div>
+  <div class="card" id="advice"></div>
+  <div class="seg" role="tablist" style="margin-top:12px">
+    <button data-sub="f-parsel" aria-selected="true">Parsel sorgu</button>
+    <button data-sub="f-gps">GPS ile köşe</button>
+    <button data-sub="f-file">Dosyadan</button>
+  </div>
+  <div id="f-parsel" class="card sub">
+    <h2>Ada / parsel ile bul</h2>
+    <div class="note">Kırşehir / Kaman parselleri. Sınırlar Tapu ve Kadastro (TKGM) parsel sorgu servisinden gelir, internet gerekir.</div>
+    <dl class="kv"><dt>İl</dt><dd>Kırşehir</dd><dt>İlçe</dt><dd>Kaman</dd></dl>
+    <div class="grid">
+      <label>Mahalle / köy<select id="pMah"></select></label>
+    </div>
+    <div class="grid">
+      <label>Ada no<input id="pAda" inputmode="numeric" placeholder="örn. 102"></label>
+      <label>Parsel no<input id="pParsel" inputmode="numeric" placeholder="örn. 2"></label>
+    </div>
+    <div class="row"><button id="pQuery" class="main">Parseli sorgula</button></div>
+    <div id="pMsg" class="msg"></div>
+    <dl id="pInfo" class="kv" hidden></dl>
+    <div class="row" id="pUseRow" hidden><button id="pUse" class="main">Bu parseli tarla olarak kullan</button></div>
+  </div>
+  <div id="f-gps" class="card sub" hidden>
+    <h2>Köşeleri gezerek kaydet</h2>
+    <div class="note">Traktörle tarlanın her köşesine sırayla git ve "Köşe ekle"ye bas. En az 3 köşe gerekir.</div>
+    <div class="row">
+      <button id="addCorner" class="main">Bulunduğum yeri köşe ekle</button>
+      <button id="undoCorner">Son köşeyi sil</button>
+    </div>
+    <div class="row">
+      <button id="clearField">Tarlayı temizle</button>
+      <button id="sample">Örnek tarla yükle</button>
+    </div>
+    <div id="gMsg" class="msg"></div>
+  </div>
+  <div id="f-file" class="card sub" hidden>
+    <h2>KML / GeoJSON dosyası</h2>
+    <div class="note">parselsorgu.tkgm.gov.tr sitesinden veya Google Earth'ten indirdiğin KML ya da GeoJSON dosyasını seç.</div>
+    <div class="row"><input id="fileIn" type="file" accept=".kml,.geojson,.json,application/json,application/vnd.google-earth.kml+xml"></div>
+    <div id="fMsg" class="msg"></div>
+  </div>
+  <div class="card">
+    <h2>Plan ayarları</h2>
+    <div class="grid">
+      <label>Baş tarla genişliği (m)<input id="cHead" type="number" min="0" max="40" step="0.5"></label>
+      <label>Tava genişliği (m)<input id="cLand" type="number" min="10" max="300" step="1"></label>
+      <label>Sürüş şekli<select id="cPattern">
+        <option value="auto">Ekipmana göre</option>
+        <option value="tava">Tavalı (ortadan açma)</option>
+        <option value="mekik">Mekik (kenardan gidip gel)</option>
+      </select></label>
+    </div>
+    <div class="note">Tava genişliği sadece tavalı sürüşte kullanılır (sabit kulaklı pulluk).</div>
+  </div>
+</section>
+
+<!-- ============ TRAKTÖR ============ -->
+<section id="tab-tractor" class="tab" hidden>
+  <div class="seg" role="tablist">
+    <button data-sub="t-list" aria-selected="true">Marka / model</button>
+    <button data-sub="t-manual">Elle giriş</button>
+  </div>
+  <div id="t-list" class="card sub">
+    <h2>Listeden seç</h2>
+    <label>Ara<input id="tSearch" placeholder="örn. New Holland, 5075"></label>
+    <div class="note">Ölçüler üretici broşürleri ve tractordata.com'dan alınmıştır. <span class="tag est">tahmini</span> olanlar bulunamadı, ortalama değer konuldu: kendi traktöründen ölçüp elle gir.</div>
+    <div id="tList" class="list"></div>
+  </div>
+  <div id="t-manual" class="card sub" hidden>
+    <h2>Traktör ölçüleri</h2>
+    <div class="grid">
+      <label>Marka / model<input id="tName"></label>
+      <label>Toplam uzunluk (m)<input id="tL" type="number" step="0.01" min="1"></label>
+      <label>Toplam genişlik (m)<input id="tW" type="number" step="0.01" min="1"></label>
+      <label>Dingil mesafesi (m)<input id="tWB" type="number" step="0.01" min="1"></label>
+    </div>
+    <div class="note">Seçtiğin model buraya yazılır, istediğin değeri değiştirebilirsin.</div>
+  </div>
+</section>
+
+<!-- ============ EKİPMAN ============ -->
+<section id="tab-impl" class="tab" hidden>
+  <div class="seg" role="tablist">
+    <button data-sub="i-list" aria-selected="true">Makine seç</button>
+    <button data-sub="i-manual">Elle giriş</button>
+  </div>
+  <div id="i-list" class="card sub">
+    <div id="isBox" hidden>
+      <h2>Makinelerim</h2>
+      <div id="isList" class="list" style="max-height:none"></div>
+    </div>
+    <h2 style="margin-top:14px">Tarım makinesi</h2>
+    <div class="note">Genişlik ve uzunluklar yaygın Türkiye ölçüleridir; kendi makinene göre "Elle giriş"ten düzelt ve kaydet.</div>
+    <div id="iList" class="list"></div>
+  </div>
+  <div id="i-manual" class="card sub" hidden>
+    <h2>Makine ölçüleri</h2>
+    <div class="grid">
+      <label>Makine adı<input id="iName"></label>
+      <label>İş genişliği (m)<input id="iW" type="number" step="0.01" min="0.3"></label>
+      <label>Makine uzunluğu (m)<input id="iL" type="number" step="0.01" min="0.2"></label>
+    </div>
+    <div id="plowBox">
+      <div class="grid">
+        <label>Gövde sayısı<input id="iBodies" type="number" min="1" max="12" step="1"></label>
+        <label>Gövde genişliği (inç)<input id="iInch" type="number" min="8" max="24" step="1"></label>
+      </div>
+      <div class="note" id="plowNote"></div>
+    </div>
+    <div class="grid"><label>Uygun çalışma hızı (km/sa)<input id="iSpd" placeholder="örn. 5-7"></label></div>
+    <div class="row"><button id="iSave" class="main">Bu makineyi kaydet</button></div>
+    <div id="iMsg" class="msg"></div>
+  </div>
+</section>
+
+<!-- ============ MESAFE ============ -->
+<section id="tab-dist" class="tab" hidden>
+  <div class="card">
+    <h2>Traktör – ekipman mesafeleri</h2>
+    <div class="note">Program, telefonun konumundan geriye doğru bu mesafeleri ölçerek makinenin işlediği yeri hesaplar. Böylece sapma telefona göre değil makineye göre gösterilir.</div>
+    <svg class="diagram" viewBox="0 0 360 120" role="img" aria-label="Telefon, arka aks, askı noktası ve makine merkezi arasındaki mesafeler">
+      <rect x="170" y="35" width="150" height="50" rx="6" fill="none" stroke="currentColor" stroke-width="2"/>
+      <circle cx="200" cy="85" r="18" fill="none" stroke="currentColor" stroke-width="2"/>
+      <circle cx="295" cy="88" r="11" fill="none" stroke="currentColor" stroke-width="2"/>
+      <rect x="215" y="40" width="22" height="16" rx="3" fill="var(--accent)"/>
+      <text x="226" y="30" font-size="11" text-anchor="middle" fill="currentColor">telefon</text>
+      <line x1="140" y1="72" x2="170" y2="72" stroke="currentColor" stroke-width="3"/>
+      <rect x="40" y="55" width="100" height="34" rx="4" fill="var(--soil)" opacity=".7"/>
+      <text x="90" y="50" font-size="11" text-anchor="middle" fill="currentColor">makine</text>
+      <g stroke="var(--accent)" stroke-width="1.5"><line x1="200" y1="108" x2="226" y2="108"/><line x1="170" y1="114" x2="200" y2="114"/><line x1="90" y1="108" x2="170" y2="108"/></g>
+      <text x="213" y="104" font-size="10" text-anchor="middle" fill="currentColor">A</text>
+      <text x="185" y="104" font-size="10" text-anchor="middle" fill="currentColor">B</text>
+      <text x="130" y="104" font-size="10" text-anchor="middle" fill="currentColor">C</text>
+      <circle cx="90" cy="72" r="3" fill="currentColor"/>
+    </svg>
+    <div class="grid">
+      <label>A · Telefon → arka aks (m)<input id="dPhone" type="number" step="0.05" min="-3" max="5"></label>
+      <label>B · Arka aks → askı / çeki noktası (m)<input id="dHitch" type="number" step="0.05" min="0" max="5"></label>
+      <label>C · Askı noktası → makine iş merkezi (m)<input id="dCenter" type="number" step="0.05" min="0" max="15"></label>
+      <label>Yana kayıklık, sağ + (m)<input id="dLat" type="number" step="0.05" min="-3" max="3"></label>
+    </div>
+    <div class="note">Telefon arka aksın önündeyse A artı, arkasındaysa eksi gir. Telefonu kabinde hep aynı yere sabitle. C boş bırakılırsa makine uzunluğunun yarısı kullanılır.</div>
+    <div class="row"><button id="dAuto">Makine uzunluğundan C'yi hesapla</button></div>
+    <div class="msg" id="dMsg"></div>
+  </div>
+</section>
+
+<!-- ============ PİYASA ============ -->
+<section id="tab-market" class="tab" hidden>
+  <div class="note" id="mkUpd">Veriler günde bir kez, uygulama açılınca internetten güncellenir.</div>
+  <div class="seg" role="tablist">
+    <button data-sub="mWx" aria-selected="true">Zirai hava</button>
+    <button data-sub="mBor" aria-selected="false">Hububat borsa</button>
+    <button data-sub="m2el" aria-selected="false">2. el fiyat</button>
+  </div>
+  <div id="mWx" class="card">
+    <h2>Kaman zirai hava</h2>
+    <div id="wxBody" class="note">Hava durumu henüz alınmadı. İnternet varken uygulamayı açınca gelir.</div>
+    <div class="note">Kaynak: Open-Meteo tahmin modeli, Kaman merkez koordinatı.</div>
+  </div>
+  <div id="mBor" class="card" hidden>
+    <h2>Kırşehir Ticaret Borsası</h2>
+    <div id="borBody" class="note">Fiyatlar henüz alınmadı. İnternet varken uygulamayı açınca gelir.</div>
+    <div class="note">Kaynak: kirsehirtb.org.tr ana sayfasındaki günlük fiyat listesi (TL/kg, en düşük – en yüksek). Kesin işlem fiyatı için borsaya danış.</div>
+  </div>
+  <div id="m2el" class="card" hidden>
+    <h2>2. el traktör ve ekipman</h2>
+    <div class="note">İlan siteleri fiyatları otomatik çekmeye izin vermiyor, o yüzden güncel ilanları tek dokunuşla açan bağlantılar koydum. Seçili traktörün ve ekipmanın ilanları en üstte.</div>
+    <div class="links" id="ilanLinks"></div>
+  </div>
+</section>
+
+<nav role="tablist">
+  <button data-tab="tab-drive" aria-selected="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M3.5 10.5h6M14.5 10.5h6M12 14.5V21"/></svg><b>Sürüş</b></button>
+  <button data-tab="tab-field"><svg viewBox="0 0 24 24"><path d="M3 18l4-12h10l4 12z"/><path d="M8 18l2-12M12 18V6M16 18l-2-12"/></svg><b>Tarla</b></button>
+  <button data-tab="tab-tractor"><svg viewBox="0 0 24 24"><circle cx="7" cy="16" r="4"/><circle cx="18.5" cy="17.5" r="2.5"/><path d="M4 12V6h6l2 6h6l2 3M10 6v6"/></svg><b>Traktör</b></button>
+  <button data-tab="tab-impl"><svg viewBox="0 0 24 24"><path d="M3 7h18M6 7v6l-2 4M11 7v6l-2 4M16 7v6l-2 4M21 7v6l-2 4"/></svg><b>Ekipman</b></button>
+  <button data-tab="tab-dist"><svg viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/></svg><b>Mesafe</b></button>
+  <button data-tab="tab-market"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V5M16 20v-7M21 20H3"/><circle cx="18.5" cy="5.5" r="2.5"/></svg><b>Piyasa</b></button>
+</nav>
+
+<script>
+"use strict";
+/* ================= VERİ ================= */
+// L: toplam uzunluk, W: toplam genişlik, WB: dingil mesafesi (m). est: bulunamadı / tahmini.
+const TRACTORS=[
+ {n:"New Holland TT4.55",L:3.875,W:1.965,WB:2.010,src:"NH broşürü"},
+ {n:"New Holland TT4.65",L:3.875,W:1.965,WB:2.010,src:"NH broşürü"},
+ {n:"New Holland TT4.75",L:3.875,W:2.041,WB:2.145,src:"NH broşürü"},
+ {n:"New Holland TT4.90",L:4.059,W:2.041,WB:2.258,src:"NH broşürü"},
+ {n:"New Holland TD5010",L:4.12,W:2.10,WB:2.22,src:"tractordata",est:["W"]},
+ {n:"New Holland T5.110 Electro Command",L:4.19,W:2.30,WB:2.37,src:"tractordata",est:["W"]},
+ {n:"Massey Ferguson 2605",L:3.285,W:1.65,WB:1.937,src:"MF broşürü",est:["W"]},
+ {n:"Massey Ferguson 2615",L:3.31,W:1.67,WB:1.937,src:"MF broşürü",est:["W"]},
+ {n:"Massey Ferguson 2635",L:3.53,W:1.85,WB:2.05,src:"tractordata"},
+ {n:"Massey Ferguson 285",L:3.60,W:2.00,WB:2.25,src:"tractordata"},
+ {n:"John Deere 5075E",L:3.639,W:1.90,WB:2.05,src:"deere.com",est:["W"]},
+ {n:"Türk Fiat 640",L:3.17,W:1.80,WB:2.07,src:"tractordata",est:["W"]},
+ {n:"Kubota M7040 (kabinli)",L:3.62,W:1.95,WB:2.14,src:"tractordata",est:["W"]},
+ {n:"Landini 5-100H",L:4.16,W:2.10,WB:2.33,src:"tractordata",est:["W"]},
+ {n:"Deutz-Fahr 5100",L:4.26,W:2.20,WB:2.43,src:"tractordata",est:["W"]},
+ {n:"Tümosan 8105",L:3.90,W:2.00,WB:2.20,src:"bulunamadı",est:["L","W","WB"]},
+ {n:"Başak 2075",L:3.70,W:1.95,WB:2.10,src:"bulunamadı",est:["L","W","WB"]}
+];
+// w: iş genişliği, l: uzunluk (m), p: sürüş şekli, plow: gövde × inç
+const IMPLEMENTS=[
+ // spd: önerilen çalışma hızı aralığı (km/sa), yaygın üretici / ziraat fakültesi önerileri
+ {n:"Kulaklı pulluk (sabit)",w:1.78,l:2.6,p:"tava",plow:[5,14],spd:[5,7]},
+ {n:"Döner (çift yönlü) pulluk",w:1.42,l:3.0,p:"mekik",plow:[4,14],spd:[5,7]},
+ {n:"Diskli pulluk",w:1.0,l:2.0,p:"tava",spd:[5,8]},
+ {n:"Çizel (dip kazan)",w:2.5,l:1.8,p:"mekik",spd:[5,8]},
+ {n:"Diskaro (diskli tırmık)",w:3.0,l:2.6,p:"mekik",spd:[8,12]},
+ {n:"Kültivatör",w:3.0,l:2.0,p:"mekik",spd:[8,12]},
+ {n:"Rotovatör (çapa makinesi)",w:2.0,l:1.2,p:"mekik",spd:[3,6]},
+ {n:"Yaylı tırmık",w:4.0,l:1.6,p:"mekik",spd:[10,14]},
+ {n:"Merdane / tapan",w:4.0,l:1.5,p:"mekik",spd:[7,10]},
+ {n:"Hububat mibzeri",w:3.0,l:1.8,p:"mekik",spd:[6,9]},
+ {n:"Hassas ekim makinesi (6 sıra × 70 cm)",w:4.2,l:1.9,p:"mekik",spd:[5,7]},
+ {n:"Gübre serpme makinesi",w:12,l:1.2,p:"mekik",spd:[8,12]},
+ {n:"Tarla pülverizatörü (ilaçlama)",w:12,l:1.5,p:"mekik",spd:[6,8]},
+ {n:"Çayır biçme makinesi",w:2.1,l:1.5,p:"mekik",spd:[8,12]},
+ {n:"Ara çapa makinesi",w:2.8,l:1.5,p:"mekik",spd:[4,7]}
+];
+// Kullanıcının yazdığı makine adından hız aralığı tahmini
+function guessSpd(n){const t=(n||"").toLocaleLowerCase("tr").trim();if(!t)return[6,9];
+  const lc=i=>i.n.toLocaleLowerCase("tr");
+  const f=IMPLEMENTS.find(i=>lc(i)===t)||IMPLEMENTS.find(i=>t.startsWith(lc(i).split(/[ (]/)[0]))||IMPLEMENTS.find(i=>t.includes(lc(i).split(/[ (]/)[0]));
+  return f?f.spd:[6,9]}
+function spdRange(){const s=st.imp.spd;return Array.isArray(s)&&s[1]>0?s:guessSpd(st.imp.n)}
+
+/* ================= DURUM ================= */
+const $=id=>document.getElementById(id);
+const KEY="tarla-rehberi-v2";
+const st={
+  field:{corners:[],origin:null,name:"",source:""},
+  tractor:{n:"New Holland TT4.75",L:3.875,W:2.041,WB:2.145},
+  imp:{n:"Kulaklı pulluk (sabit)",w:1.778,l:2.6,p:"tava",bodies:5,inch:14,isPlow:true,spd:[5,7]},
+  dist:{phone:0.4,hitch:0.9,center:null,lat:0},
+  cfg:{head:8,land:40,pattern:"auto"},
+  idx:0,sample:false
+};
+let plan=null,pos=null,lastFix=null,watchId=null,sim=null,prevPos=null,follow=false;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}try{syncFieldIdx()}catch(e){}}
+// Kayıtlı tarlalar ve makineler (telefonda kalır)
+const LIB_KEY="tarla-kayit-v1";
+let lib={fields:[],imps:[]};try{const l=JSON.parse(localStorage.getItem(LIB_KEY)||"null");if(l)lib={fields:l.fields||[],imps:l.imps||[]}}catch(e){}
+function libSave(){try{localStorage.setItem(LIB_KEY,JSON.stringify(lib))}catch(e){alert("Telefon hafızası dolu, kaydedilemedi.")}}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.cfg){if(s.imp){const f=IMPLEMENTS.find(i=>i.n===s.imp.n);if(f)s.imp.spd=f.spd.slice();else if(!s.imp.spd)s.imp.spd=null}for(const k in s){if(typeof s[k]==="object"&&s[k]&&!Array.isArray(s[k])&&st[k])Object.assign(st[k],s[k]);else st[k]=s[k]}}}catch(e){}}
+
+const dot=(a,b)=>a.x*b.x+a.y*b.y;
+const fmt=(n,d=1)=>Number(n).toLocaleString("tr-TR",{minimumFractionDigits:d,maximumFractionDigits:d});
+function toLocal(lat,lon){const o=st.field.origin;return{x:(lon-o.lon)*Math.cos(o.lat*Math.PI/180)*111320,y:(lat-o.lat)*110540}}
+function toLatLon(x,y){const o=st.field.origin;return{lat:o.lat+y/110540,lon:o.lon+x/(Math.cos(o.lat*Math.PI/180)*111320)}}
+const DIRS=["Kuzey","Kuzeydoğu","Doğu","Güneydoğu","Güney","Güneybatı","Batı","Kuzeybatı"];
+function bearing(dx,dy){return (Math.atan2(dx,dy)*180/Math.PI+360)%360}
+function compass(deg){return DIRS[Math.round(deg/45)%8]}
+function workWidth(){const i=st.imp;return i.isPlow?i.bodies*i.inch*0.0254:i.w}
+function pattern(){return st.cfg.pattern==="auto"?st.imp.p:st.cfg.pattern}
+function implBack(){const d=st.dist;return d.phone+d.hitch+(d.center==null||isNaN(d.center)?st.imp.l/2:d.center)}
+
+/* ================= PLAN ================= */
+function hull(P){
+  const p=P.slice().sort((a,b)=>a.x-b.x||a.y-b.y);if(p.length<3)return p;
+  const cr=(o,a,b)=>(a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x),lo=[],up=[];
+  for(const q of p){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],q)<=0)lo.pop();lo.push(q)}
+  for(const q of p.slice().reverse()){while(up.length>=2&&cr(up[up.length-2],up[up.length-1],q)<=0)up.pop();up.push(q)}
+  return lo.slice(0,-1).concat(up.slice(0,-1));
+}
+// Tarlayı en iyi saran dikdörtgenin uzun kenarı = sürüş yönü
+function mainDir(P){
+  const H=hull(P);let best=null;
+  for(let i=0;i<H.length;i++){
+    const a=H[i],b=H[(i+1)%H.length],L=Math.hypot(b.x-a.x,b.y-a.y);if(L<1e-6)continue;
+    const u={x:(b.x-a.x)/L,y:(b.y-a.y)/L},v={x:u.y,y:-u.x};
+    let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;
+    for(const p of H){const s=dot(p,u),t=dot(p,v);u0=Math.min(u0,s);u1=Math.max(u1,s);v0=Math.min(v0,t);v1=Math.max(v1,t)}
+    const A=(u1-u0)*(v1-v0);if(!best||A<best.A)best={A,u,v,lu:u1-u0,lv:v1-v0};
+  }
+  if(best.lv>best.lu)best.u={x:-best.v.x,y:-best.v.y};
+  return best.u;
+}
+function buildPlan(){
+  const F=st.field;
+  if(!F.origin||F.corners.length<3){plan=null;return}
+  const P=F.corners.map(c=>toLocal(c.lat,c.lon)),n=P.length;
+  const u=mainDir(P),v={x:u.y,y:-u.x};
+  let vmin=Infinity,vmax=-Infinity;P.forEach(p=>{const s=dot(p,v);vmin=Math.min(vmin,s);vmax=Math.max(vmax,s)});
+  const w=workWidth(),h=st.cfg.head,V=vmax-vmin,passes=[],pat=pattern();
+  function addPass(s,dir,k){
+    const ts=[];
+    for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],sa=dot(a,v)-s,sb=dot(b,v)-s;
+      if((sa<=0&&sb>0)||(sa>0&&sb<=0)){const f=sa/(sa-sb);ts.push(dot({x:a.x+f*(b.x-a.x),y:a.y+f*(b.y-a.y)},u))}}
+    if(ts.length<2)return;
+    const t0=Math.min(...ts)+h,t1=Math.max(...ts)-h;if(t1-t0<2)return;
+    const A={x:u.x*t0+v.x*s,y:u.y*t0+v.y*s},B={x:u.x*t1+v.x*s,y:u.y*t1+v.y*s};
+    passes.push(dir>0?{S:A,E:B,land:k}:{S:B,E:A,land:k});
+  }
+  let nL=1,Lw=V;
+  if(pat==="tava"){
+    nL=Math.max(1,Math.round(V/Math.max(10,st.cfg.land)));Lw=V/nL;
+    for(let k=0;k<nL;k++){
+      const lo=vmin+k*Lw,hi=lo+Lw,c=(lo+hi)/2;
+      for(let j=0;j<20000;j++){const l=c-w/2-j*w,r=c+w/2+j*w;let any=false;
+        if(l>lo){addPass(l,+1,k);any=true}if(r<hi){addPass(r,-1,k);any=true}if(!any)break}
+    }
+  }else{
+    let dir=1;for(let s=vmin+w/2;s<vmax;s+=w){addPass(s,dir,0);dir=-dir}
+  }
+  let area=0;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n];area+=a.x*b.y-b.x*a.y}
+  const dist=passes.reduce((s,p)=>s+Math.hypot(p.E.x-p.S.x,p.E.y-p.S.y),0);
+  plan={P,u,v,w,passes,nL,Lw,area:Math.abs(area)/2,dist,pat};
+  if(st.idx>=passes.length)st.idx=Math.max(0,passes.length-1);
+}
+function renderSummary(){
+  try{renderAdvice()}catch(e){}
+  const sr=spdRange();$("spdRec").textContent=`öneri ${sr[0]}–${sr[1]}`;
+  const box=$("summary");box.innerHTML="";
+  const h=document.createElement("h2");h.textContent="Plan";box.appendChild(h);
+  const add=t=>{const d=document.createElement("div");d.textContent="• "+t;box.appendChild(d)};
+  const w=workWidth();
+  add(`Traktör: ${st.tractor.n} · Makine: ${st.imp.n}`);
+  add(`İş genişliği: ${st.imp.isPlow?`${st.imp.bodies} × ${st.imp.inch}" = `:""}${fmt(w,2)} m · Makine telefonun ${fmt(implBack(),2)} m gerisinde`);
+  if(!plan){add(`Tarla yok: "Tarla" sekmesinden parsel sorgula veya köşeleri ekle.`);return}
+  const b=bearing(plan.u.x,plan.u.y);
+  add(`Tarla: ${st.field.name||"isimsiz"} · ${fmt(plan.area/1000,1)} dekar`);
+  add(`Sürüş yönü: ${compass(b)} ↔ ${compass((b+180)%360)} (tarlanın uzun kenarına paralel)`);
+  if(plan.pat==="tava"){
+    add(`${plan.nL} tava × ~${fmt(plan.Lw,0)} m · ${plan.passes.length} pas · ~${fmt(plan.dist/1000,1)} km`);
+    add(`Her tava ortadan açılır (sırt), her sıra sonunda SAĞA dönülür. Tavalar arasında karık kalır.`);
+  }else{
+    add(`Mekik: kenardan başla, gidip gel · ${plan.passes.length} pas · ~${fmt(plan.dist/1000,1)} km`);
+  }
+  add(`Paslar bitince ${fmt(st.cfg.head,1)} m'lik baş tarlaları tarlanın etrafında dönerek işle.`);
+  add(`Önerilen hız: ${sr[0]}–${sr[1]} km/sa`);
+}
+
+/* ================= YÖNLENDİRME ================= */
+const bar=$("bar");for(let i=0;i<11;i++)bar.appendChild(document.createElement("i"));
+function setBar(cross){
+  const cells=[...bar.children];cells.forEach((c,i)=>{c.className=i===5?"c":""});
+  if(cross==null)return;
+  const k=Math.max(-5,Math.min(5,Math.round(-cross/0.12))),a=Math.abs(cross),cls=a<0.15?"":a<0.4?"w":"b";
+  for(let i=Math.min(5,5+k);i<=Math.max(5,5+k);i++)cells[i].className="on "+cls+(i===5?" c":"");
+}
+function stats(a,b,c){$("sPass").textContent=a;$("sDev").textContent=b;$("sLeft").textContent=c}
+function implPoint(p){
+  if(!p)return null;const h=(p.hdg||0)*Math.PI/180,f={x:Math.sin(h),y:Math.cos(h)},r={x:Math.cos(h),y:-Math.sin(h)},b=implBack(),l=st.dist.lat||0;
+  return{x:p.x-f.x*b+r.x*l,y:p.y-f.y*b+r.y*l};
+}
+function passGeom(p){let d={x:p.E.x-p.S.x,y:p.E.y-p.S.y};const len=Math.hypot(d.x,d.y);d={x:d.x/len,y:d.y/len};return{d,r:{x:d.y,y:-d.x},len}}
+function guide(){
+  const I=$("instr"),S=$("sub");
+  if(!plan||!plan.passes.length){I.textContent="Tarlayı tanımla";S.textContent="Tarla sekmesinden parsel sorgula veya köşeleri ekle.";setBar(null);stats("–","–","–");return}
+  const total=plan.passes.length;
+  if(!pos){I.textContent="GPS bekleniyor";S.textContent="GPS'i başlat veya simülasyonu dene.";setBar(null);stats(`${st.idx+1}/${total}`,"–","–");return}
+  const ip=implPoint(pos),p=plan.passes[st.idx],{d,r,len}=passGeom(p);
+  const rel={x:ip.x-p.S.x,y:ip.y-p.S.y},along=dot(rel,d),cross=dot(rel,r);
+  if(along>len-1&&Math.abs(cross)<4&&st.idx<total-1){st.idx++;save();return guide()}
+  const dirTxt=compass(bearing(d.x,d.y)),onLine=along>-6&&along<=len&&Math.abs(cross)<4;
+  if(!onLine){
+    if(along>len-1&&st.idx===total-1&&Math.abs(cross)<4){I.textContent="Paslar bitti";S.textContent="Şimdi baş tarlaları etrafından dönerek işle.";setBar(null);stats(`${total}/${total}`,"–","0 m");return}
+    const dx=p.S.x-ip.x,dy=p.S.y-ip.y,dist=Math.hypot(dx,dy);
+    I.textContent=st.idx===0?"Başlangıca git":"Pas başına git";
+    S.textContent=`${fmt(dist,0)} m ${compass(bearing(dx,dy))} yönünde. Vardığında ${dirTxt} yönüne dön.`;
+    setBar(null);stats(`${st.idx+1}/${total}`,"–",fmt(len,0)+" m");return;
+  }
+  const a=Math.abs(cross),left=len-Math.max(0,along);
+  I.textContent=a<0.15?"Düz git":cross>0?`Sola çek ${fmt(a*100,0)} cm`:`Sağa çek ${fmt(a*100,0)} cm`;
+  const nxt=plan.passes[st.idx+1];let s=`${dirTxt} yönüne sür.`;
+  if(left<20){
+    if(!nxt)s="Son sıra bitiyor.";
+    else if(nxt.land!==p.land)s=`Sıra bitiyor: sonraki tavaya geç (${nxt.land+1}. tava).`;
+    else{const turnRight=dot({x:nxt.S.x-p.E.x,y:nxt.S.y-p.E.y},r)>0;s=`Sıra bitiyor: ${turnRight?"SAĞA":"SOLA"} dön.`}
+  }
+  S.textContent=s;setBar(cross);
+  stats(`${st.idx+1}/${total}`,(cross>0?"→ ":"← ")+fmt(a*100,0)+" cm",fmt(left,0)+" m");
+}
+
+/* ================= HARİTA ================= */
+const cv=$("map"),ctx=cv.getContext("2d");
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+// ---- 3B / 2B görünüm seçimi ----
+let view3=true;try{view3=localStorage.getItem("gorunum")!=="2b"}catch(e){}
+function use3(){return view3&&window.V3}
+function applyView(){
+  const on=!!use3();$("map").hidden=on;$("map3d").hidden=!on;$("slopeHud").hidden=!on;$("attrib").hidden=!on;$("followBtn").hidden=on;
+  $("mapWrap").classList.toggle("v3",on);$("viewBtn").textContent=on?"Üstten harita":"3B arkadan";if(!on)$("v3Status").hidden=true;
+  if(on)loop3();else draw();
+}
+$("viewBtn").onclick=()=>{view3=!view3;try{localStorage.setItem("gorunum",view3?"3b":"2b")}catch(e){}applyView()};
+let loopOn=false;
+function loop3(){if(loopOn)return;loopOn=true;
+  const step=()=>{if(!use3()||$("tab-drive").hidden||document.hidden){loopOn=false;return}
+    try{window.V3.frame()}catch(e){console.error(e)}requestAnimationFrame(step)};requestAnimationFrame(step)}
+window.addEventListener("v3-hazir",applyView);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&use3())loop3()});
+window.addEventListener("arazi-hazir",()=>{renderSummary();slopeHud()});
+function slopeHud(){
+  const el=$("slopeHud");if(!use3()||!window.V3.ready()){el.textContent="Arazi yükleniyor…";return}
+  let p=pos,h=pos?pos.hdg||0:0;
+  if(!p&&plan&&plan.passes[st.idx]){const c=plan.passes[st.idx];p=c.S;h=bearing(c.E.x-c.S.x,c.E.y-c.S.y)}
+  if(!p)return;const s=window.V3.slopeAt(p.x,p.y,h);if(!s)return;
+  const fs=window.V3.fieldSlope;
+  el.innerHTML=`<b>${s.fw>=0?"▲":"▼"} %${fmt(Math.abs(s.fw),1)}</b> ${s.fw>=0.5?"yokuş yukarı":s.fw<=-0.5?"yokuş aşağı":"düz"}<br>`+
+    `Yan eğim %${fmt(Math.abs(s.sd),1)} ${Math.abs(s.sd)<0.5?"":s.sd>0?"(sağ taraf yüksek)":"(sol taraf yüksek)"}<br>`+
+    `Rakım ${fmt(s.h,0)} m${fs?` · tarla ort. %${fmt(fs.pct,1)}`:""}`;
+}
+function draw(){
+  if($("tab-drive").hidden)return;
+  if(use3()){slopeHud();loop3();return}
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+  cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  const CP=plan?plan.P:(st.field.origin?st.field.corners.map(c=>toLocal(c.lat,c.lon)):[]);
+  const pts=CP.slice();if(pos)pts.push(pos);
+  if(!pts.length){ctx.fillStyle=css("--muted");ctx.font="15px "+css("--body");ctx.fillText("Henüz tarla yok",14,26);return}
+  let sc,ox,oy;
+  if(follow&&pos){sc=Math.min(W,H)/28;ox=W/2-pos.x*sc;oy=H/2+pos.y*sc}
+  else{const x0=Math.min(...pts.map(p=>p.x)),x1=Math.max(...pts.map(p=>p.x)),y0=Math.min(...pts.map(p=>p.y)),y1=Math.max(...pts.map(p=>p.y)),pad=24;
+    sc=Math.min((W-2*pad)/Math.max(10,x1-x0),(H-2*pad)/Math.max(10,y1-y0));ox=W/2-(x0+x1)/2*sc;oy=H/2+(y0+y1)/2*sc}
+  const X=p=>ox+p.x*sc,Y=p=>oy-p.y*sc;
+  const dark=matchMedia("(prefers-color-scheme: dark)").matches;
+  // zemin: tarla dışı çayır
+  ctx.fillStyle=texture("grass",dark);ctx.fillRect(0,0,W,H);
+  if(CP.length){
+    const poly=()=>{ctx.beginPath();CP.forEach((p,i)=>i?ctx.lineTo(X(p),Y(p)):ctx.moveTo(X(p),Y(p)));if(CP.length>2)ctx.closePath()};
+    if(CP.length>2){
+      ctx.save();ctx.shadowColor="rgba(0,0,0,.35)";ctx.shadowBlur=10;poly();ctx.fillStyle=texture("stubble",dark);ctx.fill();ctx.restore();
+    }
+    poly();ctx.strokeStyle="rgba(70,45,20,.85)";ctx.lineWidth=2.5;ctx.stroke();
+  }
+  if(plan){
+    const pw=Math.max(1,plan.w*sc);
+    if(CP.length>2){ctx.save();ctx.beginPath();CP.forEach((p,i)=>i?ctx.lineTo(X(p),Y(p)):ctx.moveTo(X(p),Y(p)));ctx.closePath();ctx.clip()}
+    plan.passes.forEach((p,i)=>{
+      if(i<st.idx){
+        // sürülmüş toprak: koyu kahve şerit + karık çizgileri
+        const g=passGeom(p),n=Math.max(1,Math.min(st.imp.bodies||6,Math.floor(pw/2.5)));
+        ctx.lineCap="butt";
+        ctx.strokeStyle=dark?"#3e2816":"#6b4428";ctx.lineWidth=pw+.6;ctx.beginPath();ctx.moveTo(X(p.S),Y(p.S));ctx.lineTo(X(p.E),Y(p.E));ctx.stroke();
+        for(let k=0;k<n;k++){
+          const off=((k+.5)/n-.5)*plan.w,sx=g.r.x*off,sy=g.r.y*off;
+          ctx.strokeStyle=k%2?"rgba(30,18,8,.45)":"rgba(150,105,65,.45)";ctx.lineWidth=Math.max(.6,pw/n*.35);
+          ctx.beginPath();ctx.moveTo(X({x:p.S.x+sx,y:p.S.y+sy}),Y({x:p.S.x+sx,y:p.S.y+sy}));ctx.lineTo(X({x:p.E.x+sx,y:p.E.y+sy}),Y({x:p.E.x+sx,y:p.E.y+sy}));ctx.stroke();
+        }
+      }else if(i>st.idx){
+        ctx.strokeStyle="rgba(255,255,240,.55)";ctx.lineWidth=1;ctx.setLineDash([4,5]);
+        ctx.beginPath();ctx.moveTo(X(p.S),Y(p.S));ctx.lineTo(X(p.E),Y(p.E));ctx.stroke();ctx.setLineDash([]);
+      }
+    });
+    if(CP.length>2)ctx.restore();
+    const c=plan.passes[st.idx];
+    if(c){
+      ctx.lineCap="round";
+      ctx.strokeStyle="rgba(224,98,26,.28)";ctx.lineWidth=Math.max(10,pw+8);ctx.beginPath();ctx.moveTo(X(c.S),Y(c.S));ctx.lineTo(X(c.E),Y(c.E));ctx.stroke();
+      ctx.strokeStyle=css("--accent");ctx.lineWidth=Math.max(3,pw*.5);ctx.stroke();
+      const ang=Math.atan2(-(c.E.y-c.S.y),c.E.x-c.S.x);
+      ctx.save();ctx.translate(X(c.E),Y(c.E));ctx.rotate(ang);ctx.fillStyle=css("--accent");ctx.strokeStyle="#fff";ctx.lineWidth=1.5;
+      ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(-12,-8);ctx.lineTo(-8,0);ctx.lineTo(-12,8);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+      ctx.fillStyle=css("--accent");ctx.strokeStyle="#fff";ctx.lineWidth=2;ctx.beginPath();ctx.arc(X(c.S),Y(c.S),7,0,7);ctx.fill();ctx.stroke();
+      if(st.idx===0)label("BAŞLA",X(c.S)+10,Y(c.S)-10);
+    }
+  }
+  if(pos){
+    const h=(pos.hdg||0)*Math.PI/180;
+    ctx.save();ctx.translate(X(pos),Y(pos));ctx.rotate(h);
+    // uzaktan bakınca da görünsün diye en az ~18 px boy
+    drawRig(Math.max(sc,18/st.tractor.L));
+    ctx.restore();
+  }
+  // pusula
+  ctx.save();ctx.translate(W-24,24);ctx.fillStyle="rgba(20,24,12,.65)";ctx.beginPath();ctx.arc(0,0,16,0,7);ctx.fill();
+  ctx.fillStyle="#ff6a3d";ctx.beginPath();ctx.moveTo(0,-11);ctx.lineTo(4,0);ctx.lineTo(-4,0);ctx.closePath();ctx.fill();
+  ctx.fillStyle="#fff";ctx.beginPath();ctx.moveTo(0,11);ctx.lineTo(4,0);ctx.lineTo(-4,0);ctx.closePath();ctx.fill();
+  ctx.restore();
+}
+function label(t,x,y){
+  ctx.font="700 13px "+css("--display");const w=ctx.measureText(t).width+12;
+  ctx.fillStyle="rgba(20,24,12,.75)";rrect(x,y-14,w,20,6);ctx.fill();ctx.fillStyle="#fff";ctx.fillText(t,x+6,y+1);
+}
+function rrect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+// Basit dokular (çayır, anız) bir kere üretilir.
+const TEX={};
+function texture(kind,dark){
+  const k=kind+dark;if(TEX[k])return TEX[k];
+  const c=document.createElement("canvas");c.width=c.height=96;const g=c.getContext("2d");let s=kind==="grass"?7:13;
+  const rnd=()=>(s=(s*16807)%2147483647)/2147483647;
+  if(kind==="grass"){
+    g.fillStyle=dark?"#26331a":"#7d9447";g.fillRect(0,0,96,96);
+    for(let i=0;i<500;i++){g.fillStyle=`rgba(${dark?"90,120,60":"40,70,20"},${.08+rnd()*.18})`;g.fillRect(rnd()*96,rnd()*96,1+rnd()*2,1+rnd()*3)}
+    for(let i=0;i<160;i++){g.fillStyle=`rgba(${dark?"140,160,90":"190,200,120"},${.1+rnd()*.2})`;g.fillRect(rnd()*96,rnd()*96,1,2)}
+  }else{
+    g.fillStyle=dark?"#5f5430":"#cdb878";g.fillRect(0,0,96,96);
+    for(let i=0;i<420;i++){const x=rnd()*96,y=rnd()*96,l=2+rnd()*4;g.strokeStyle=`rgba(${rnd()<.5?"120,95,45":"240,225,170"},${.25+rnd()*.3})`;g.lineWidth=1;g.beginPath();g.moveTo(x,y);g.lineTo(x+(rnd()-.5)*2,y-l);g.stroke()}
+  }
+  return TEX[k]=ctx.createPattern(c,"repeat");
+}
+function brandColor(n){
+  const t=n.toLowerCase();
+  if(/new holland|^nh/.test(t))return"#1f5fb4";if(/john deere|^jd/.test(t))return"#367c2b";if(/kubota/.test(t))return"#e46a1b";
+  if(/deutz/.test(t))return"#5c9e2f";if(/landini/.test(t))return"#2b5fa8";return"#c8261e";
+}
+// Yukarıdan görünüş: traktör + makine. Yerel eksen: ileri = -y, telefon (0,0).
+function drawRig(m){
+  const T=st.tractor,I=st.imp,d=st.dist,col=brandColor(T.n||"");
+  const L=T.L*m,Wd=T.W*m,WB=T.WB*m,yRA=d.phone*m,yFA=yRA-WB,over=(L-WB)/2;
+  const front=yFA-over*1.15,rear=yRA+over*.75;
+  // makine
+  const iw=Math.max(workWidth()*m,4),il=Math.max(I.l*m,3),hy=yRA+d.hitch*m,lx=(d.lat||0)*m;
+  ctx.save();ctx.shadowColor="rgba(0,0,0,.4)";ctx.shadowBlur=6;ctx.shadowOffsetY=2;
+  ctx.strokeStyle="#4a4d50";ctx.lineWidth=Math.max(1.5,.12*m);ctx.beginPath();ctx.moveTo(0,rear);ctx.lineTo(lx,hy);ctx.stroke();
+  if(I.isPlow){
+    const n=I.bodies||5,step=il/n,bw=iw/n;
+    ctx.strokeStyle="#5b5f63";ctx.lineWidth=Math.max(1.5,.14*m);ctx.beginPath();ctx.moveTo(lx-iw/2,hy+il*.95);ctx.lineTo(lx+iw/2,hy+il*.05);ctx.stroke();
+    for(let i=0;i<n;i++){
+      const cx=lx+iw/2-bw*(i+.5),cy=hy+step*(i+.5);
+      ctx.fillStyle="#b9c0c6";ctx.beginPath();ctx.moveTo(cx-bw*.45,cy-step*.2);ctx.quadraticCurveTo(cx,cy-step*.55,cx+bw*.5,cy+step*.25);ctx.lineTo(cx-bw*.2,cy+step*.3);ctx.closePath();ctx.fill();
+      ctx.fillStyle="#2c2f31";ctx.fillRect(cx-bw*.5,cy-step*.25,Math.max(1,bw*.12),step*.5);
+    }
+  }else{
+    ctx.fillStyle="#8a9197";rrect(lx-iw/2,hy,iw,Math.max(2,il*.18),2);ctx.fill();
+    ctx.fillStyle="#d24b1c";rrect(lx-iw/2,hy+il*.25,iw,Math.max(2,il*.6),Math.min(4,il*.1));ctx.fill();
+    ctx.fillStyle="rgba(0,0,0,.25)";const k=Math.max(2,Math.round(iw/Math.max(4,.35*m)));
+    for(let i=0;i<k;i++)ctx.fillRect(lx-iw/2+(i+.5)*iw/k-.5,hy+il*.3,1,il*.5);
+  }
+  ctx.restore();
+  // traktör
+  ctx.save();ctx.shadowColor="rgba(0,0,0,.45)";ctx.shadowBlur=8;ctx.shadowOffsetY=3;
+  const tyre=(x,y,w,h)=>{ctx.fillStyle="#1b1b1b";rrect(x-w/2,y-h/2,w,h,Math.min(w,h)*.3);ctx.fill();
+    ctx.save();ctx.shadowColor="transparent";ctx.strokeStyle="rgba(255,255,255,.12)";ctx.lineWidth=Math.max(.6,h*.03);
+    for(let t=-h/2+h*.1;t<h/2;t+=h*.14){ctx.beginPath();ctx.moveTo(x-w/2,t+y);ctx.lineTo(x+w/2,t+y+h*.05);ctx.stroke()}ctx.restore()};
+  const rw=Wd*.2,rh=L*.36,fw=Wd*.13,fh=L*.22;
+  tyre(-Wd/2+rw/2,yRA,rw,rh);tyre(Wd/2-rw/2,yRA,rw,rh);
+  tyre(-Wd*.36,yFA,fw,fh);tyre(Wd*.36,yFA,fw,fh);
+  // kaput
+  const hw=Wd*.38,hg=ctx.createLinearGradient(-hw/2,0,hw/2,0);hg.addColorStop(0,shade(col,-.25));hg.addColorStop(.45,shade(col,.25));hg.addColorStop(1,shade(col,-.3));
+  ctx.fillStyle=hg;rrect(-hw/2,front,hw,yRA-front-L*.12,hw*.3);ctx.fill();
+  ctx.restore();
+  ctx.fillStyle="rgba(0,0,0,.35)";for(let i=1;i<4;i++)ctx.fillRect(-hw*.3,front+L*.04*i,hw*.6,Math.max(.6,L*.008));
+  // çamurluklar
+  ctx.fillStyle=shade(col,-.1);rrect(-Wd/2+rw*.05,yRA-rh*.42,rw*.9,rh*.84,rw*.4);ctx.fill();rrect(Wd/2-rw*.95,yRA-rh*.42,rw*.9,rh*.84,rw*.4);ctx.fill();
+  // kabin
+  const cw=Wd*.58,ct=yRA-L*.3,ch=L*.4;
+  ctx.fillStyle="rgba(30,45,55,.85)";rrect(-cw/2,ct,cw,ch,cw*.12);ctx.fill();
+  const rg=ctx.createLinearGradient(0,ct,0,ct+ch);rg.addColorStop(0,"#ffffff");rg.addColorStop(1,"#d9d9d4");
+  ctx.fillStyle=rg;rrect(-cw*.42,ct+ch*.08,cw*.84,ch*.84,cw*.1);ctx.fill();
+  // telefon noktası
+  ctx.fillStyle=css("--accent");ctx.strokeStyle="#fff";ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(0,0,Math.max(3,m*.12),0,7);ctx.fill();ctx.stroke();
+}
+function shade(hex,p){const n=parseInt(hex.slice(1),16);let r=n>>16,g=n>>8&255,b=n&255;
+  const f=v=>Math.round(p<0?v*(1+p):v+(255-v)*p);return`rgb(${f(r)},${f(g)},${f(b)})`}
+$("followBtn").onclick=()=>{follow=!follow;$("followBtn").textContent=follow?"Tarlayı göster":"Traktörü takip et";draw()};
+
+/* ================= HIZ ================= */
+let lastSpd=null,spdAvg=null;
+function showSpeed(kmh){
+  spdAvg=spdAvg==null?kmh:spdAvg*0.6+kmh*0.4; // titremesin diye yumuşat
+  const v=spdAvg,[a,b]=spdRange(),el=$("speedo");
+  $("spdVal").textContent=fmt(v,1);
+  el.className=v<0.8?"":v<a*0.85||v>b*1.15?"bad":v<a||v>b?"warn":"ok";
+  $("spdRec").textContent=v<0.8?`öneri ${a}–${b}`:v>b?"yavaşla":v<a?"hızlanabilirsin":"hız iyi";
+}
+
+/* ================= GPS ================= */
+function setGpsPill(t,c){const g=$("gps");g.textContent=t;g.className="pill "+(c||"")}
+function onFix(f){
+  const c=f.coords;lastFix={lat:c.latitude,lon:c.longitude,acc:c.accuracy};
+  if(!st.field.origin){st.field.origin={lat:c.latitude,lon:c.longitude};save()}
+  const acc=c.accuracy;setGpsPill(`GPS ±${fmt(acc,acc<10?1:0)} m`,acc<=3?"ok":acc<=8?"warn":"bad");
+  if(sim)return;
+  const p=toLocal(c.latitude,c.longitude);
+  // hız: telefonun verdiği hız, yoksa iki konum arası mesafe / süre
+  let kmh=null;
+  if(c.speed!=null&&!isNaN(c.speed))kmh=c.speed*3.6;
+  else if(lastSpd){const dt=(f.timestamp-lastSpd.t)/1000;if(dt>0.5)kmh=Math.hypot(p.x-lastSpd.x,p.y-lastSpd.y)/dt*3.6}
+  if(!lastSpd||(f.timestamp-lastSpd.t)>900)lastSpd={x:p.x,y:p.y,t:f.timestamp};
+  if(kmh!=null)showSpeed(kmh);
+  let hdg=(c.heading!=null&&!isNaN(c.heading)&&c.speed>0.5)?c.heading:null;
+  if(hdg==null&&prevPos&&Math.hypot(p.x-prevPos.x,p.y-prevPos.y)>1.5)hdg=bearing(p.x-prevPos.x,p.y-prevPos.y);
+  if(!prevPos||Math.hypot(p.x-prevPos.x,p.y-prevPos.y)>1.5)prevPos=p;
+  pos={x:p.x,y:p.y,hdg:hdg??(pos?pos.hdg:0)};tick();
+}
+function startGps(){
+  if(!("geolocation" in navigator)){setGpsPill("GPS yok","bad");return}
+  if(watchId!=null)return;
+  setGpsPill("GPS aranıyor…","warn");
+  watchId=navigator.geolocation.watchPosition(onFix,e=>{setGpsPill(e.code===1?"Konum izni yok":"GPS yok","bad");$("sub").textContent=e.code===1?"Telefon ayarlarından bu uygulamaya konum izni ver.":"Konum alınamadı: "+e.message},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+  try{navigator.wakeLock&&navigator.wakeLock.request("screen").catch(()=>{})}catch(e){}
+}
+
+/* ================= SİMÜLASYON ================= */
+function simStep(){
+  if(!plan||!plan.passes.length)return;
+  const p=plan.passes[st.idx],{d,r,len}=passGeom(p),b=implBack(),l=st.dist.lat||0;
+  // traktörün izlemesi gereken çizgi: makine çizgisinin yanal kayıklık kadar tersi
+  const S0={x:p.S.x-r.x*l,y:p.S.y-r.y*l};
+  const rel={x:sim.x-S0.x,y:sim.y-S0.y},along=dot(rel,d)-b,cross=dot(rel,r);
+  const on=along>-8&&Math.abs(cross)<4;
+  const t=on?{x:S0.x+d.x*(along+b+7),y:S0.y+d.y*(along+b+7)}:{x:S0.x+d.x*(b-5),y:S0.y+d.y*(b-5)};
+  if(!on&&Math.hypot(t.x-sim.x,t.y-sim.y)<2)sim.h=bearing(d.x,d.y);
+  const want=bearing(t.x-sim.x,t.y-sim.y),diff=((want-sim.h+540)%360)-180;
+  sim.h=(sim.h+Math.max(-14,Math.min(14,diff))+(Math.random()-.5)*2+360)%360;
+  const sp=on?1.6:1.2;sim.x+=Math.sin(sim.h*Math.PI/180)*sp;sim.y+=Math.cos(sim.h*Math.PI/180)*sp;
+  pos={x:sim.x,y:sim.y,hdg:sim.h};
+  // simülasyon hızlandırılmış oynar; göstergede gerçekçi hız göster
+  const sr=spdRange();showSpeed(on?(sr[0]+sr[1])/2+(Math.random()-.5)*1.5:Math.max(2,sr[0]*.6));tick();
+}
+function toggleSim(){
+  if(sim){clearInterval(sim.t);sim=null;$("simBtn").textContent="Simülasyon";pos=null;spdAvg=null;$("spdVal").textContent="–";$("speedo").className="";renderSummary();tick();return}
+  if(!plan){$("sub").textContent="Önce tarla tanımla.";return}
+  const p=plan.passes[st.idx];sim={x:p.S.x-25*plan.v.x,y:p.S.y-25*plan.v.y,h:0};
+  sim.t=setInterval(simStep,150);$("simBtn").textContent="Simülasyonu durdur";
+}
+
+/* ================= TARLA KAYNAKLARI ================= */
+function setField(ring,name,source){
+  // ring: [{lat,lon}] — kapanış noktasını at
+  if(ring.length>3){const a=ring[0],b=ring[ring.length-1];if(Math.abs(a.lat-b.lat)<1e-9&&Math.abs(a.lon-b.lon)<1e-9)ring=ring.slice(0,-1)}
+  const lat=ring.reduce((s,p)=>s+p.lat,0)/ring.length,lon=ring.reduce((s,p)=>s+p.lon,0)/ring.length;
+  st.field={corners:ring,origin:{lat,lon},name,source};st.sample=false;st.idx=0;prevPos=null;
+  if(lastFix&&!sim){const p=toLocal(lastFix.lat,lastFix.lon);pos={x:p.x,y:p.y,hdg:pos?pos.hdg:0}}else if(!sim)pos=null;
+  rebuild();
+}
+function loadSample(){
+  st.field={corners:[],origin:{lat:39.3905,lon:33.7065},name:"Örnek tarla",source:"örnek"};
+  st.field.corners=[[0,0],[240,32],[226,165],[-8,138]].map(([x,y])=>toLatLon(x,y));
+  st.sample=true;st.idx=0;rebuild();
+}
+
+// --- TKGM parsel sorgu ---
+const TKGM="https://cbsapi.tkgm.gov.tr/megsiswebapi.v3/api";
+async function getJSON(url){
+  const r=await fetch(url);
+  if(!r.ok){let t="";try{t=await r.text()}catch(x){}const e=new Error("HTTP "+r.status);e.status=r.status;e.limit=/limit/i.test(t);throw e}
+  return r.json();
+}
+// İlçe / mahalle listelerini telefona kaydet: TKGM günlük sorgu sınırı koyuyor
+async function cachedList(path){
+  const k="tkgm:"+path;try{const c=JSON.parse(localStorage.getItem(k)||"null");if(c)return c}catch(e){}
+  const l=featNames(await getJSON(TKGM+path));try{localStorage.setItem(k,JSON.stringify(l))}catch(e){}return l;
+}
+function tkgmErr(e,what){const m=$("pMsg");m.className="msg err";
+  m.textContent=e.limit?"TKGM günlük sorgu sınırı doldu. Yarın tekrar dene ya da parselsorgu.tkgm.gov.tr'den KML indirip \"Dosyadan\" sekmesiyle yükle.":
+  e.status===404?what+" bulunamadı.":what+" alınamadı. İnternet bağlantını kontrol et."}
+function fillSelect(sel,items,ph){sel.innerHTML="";const o=document.createElement("option");o.value="";o.textContent=ph;sel.appendChild(o);
+  items.sort((a,b)=>a.t.localeCompare(b.t,"tr")).forEach(i=>{const op=document.createElement("option");op.value=i.id;op.textContent=i.t;sel.appendChild(op)});sel.disabled=false}
+const featNames=j=>(j.features||[]).map(f=>({id:f.properties.id,t:f.properties.text}));
+// Kırşehir (il 62) / Kaman (ilçe 620) mahalle ve köyleri — TKGM'den 30.11.2026'da alındı.
+// Listeyi uygulamaya gömmek TKGM'nin günlük sorgu hakkını sadece parsel sorgusuna bırakır.
+const KAMAN=[{"id":23431,"t":"Aydinlar Köyü"},{"id":207639,"t":"Bahçelievler"},{"id":22641,"t":"Başköy Köyü"},{"id":137543,"t":"Bayindir Köyü"},{"id":151825,"t":"Benzer Köyü"},{"id":132824,"t":"Büğüz Köyü"},{"id":133302,"t":"Çadirli Hacibayram Köyü"},{"id":151967,"t":"Çadirli Körmehmet Köyü"},{"id":137153,"t":"Çağirkan Köyü"},{"id":132825,"t":"Çiftlikbala Köyü"},{"id":151835,"t":"Çiftlikli"},{"id":133622,"t":"Cuma"},{"id":153984,"t":"Dariözü"},{"id":23579,"t":"Dariözü Köyü"},{"id":154124,"t":"Değirmenözü Köyü"},{"id":133303,"t":"Ebrişim Köyü"},{"id":23597,"t":"Esentepe Köyü"},{"id":139170,"t":"Fakili Köyü"},{"id":133623,"t":"Gaffar"},{"id":153828,"t":"Gökeşme Köyü"},{"id":204702,"t":"Gültepe Köyü"},{"id":152184,"t":"Haciarapli Köyü"},{"id":139361,"t":"Hacipinar"},{"id":152541,"t":"Hamit Köyü"},{"id":132670,"t":"Hirfanlar Köyü"},{"id":151810,"t":"Ikizler Köyü"},{"id":132537,"t":"Imanci Köyü"},{"id":150047,"t":"Isahocali Köyü"},{"id":135455,"t":"Kale Köyü"},{"id":24030,"t":"Karahabali Köyü"},{"id":132995,"t":"Karakaya Köyü"},{"id":137290,"t":"Kargin Kiziközü Köyü"},{"id":137300,"t":"Kargin Meşe Köyü"},{"id":138047,"t":"Kargin Selimağa Köyü"},{"id":139362,"t":"Kargin Yenice Köyü"},{"id":154327,"t":"Kekillialo Köyü"},{"id":205172,"t":"Kurancili/Bahçelievler"},{"id":205171,"t":"Kurancili/Cumhuriyet"},{"id":205174,"t":"Kurancili/Orta"},{"id":205175,"t":"Kurancili/Yeni"},{"id":139154,"t":"Kürtakpinar Köyü"},{"id":132996,"t":"Merdeşe Köyü"},{"id":133144,"t":"Meşeköy Köyü"},{"id":149866,"t":"Mollaosmanlar Köyü"},{"id":23879,"t":"Müderris Köyü"},{"id":133440,"t":"Ömerhacili Köyü"},{"id":133439,"t":"Ömerkahya Köyü"},{"id":139497,"t":"Orta"},{"id":23427,"t":"Sariömerli Köyü"},{"id":132669,"t":"Sariuşaği"},{"id":150083,"t":"Savcili Bağbaşi Köyü"},{"id":132998,"t":"Savcili Büyükoba Köyü"},{"id":132826,"t":"Savcili Dokuz Köyü"},{"id":132827,"t":"Savcili Ebeyit Köyü"},{"id":133304,"t":"Savcili Kişla Köyü"},{"id":135456,"t":"Savcili Kurutlu Köyü"},{"id":151445,"t":"Savcili Meryemkaşi Köyü"},{"id":137214,"t":"Tatik Köyü"},{"id":133307,"t":"Temirli Köyü"},{"id":152144,"t":"Tepeköy Köyü"},{"id":23642,"t":"Yağmurlu Sariuşaği Köyü"},{"id":133146,"t":"Yelek Köyü"},{"id":133143,"t":"Yeni"},{"id":24191,"t":"Yeniköy Köyü"},{"id":132997,"t":"Yeniyapan Köyü"},{"id":207640,"t":"Ziyarettepe"}];
+fillSelect($("pMah"),KAMAN.slice(),"Mahalle / köy seç");
+try{const last=localStorage.getItem("kaman-mah");if(last)$("pMah").value=last}catch(e){}
+$("pMah").addEventListener("change",()=>{try{localStorage.setItem("kaman-mah",$("pMah").value)}catch(e){}});
+let lastParcel=null;
+$("pQuery").onclick=async()=>{
+  const m=$("pMah").value,ada=$("pAda").value.trim(),par=$("pParsel").value.trim(),msg=$("pMsg");
+  $("pInfo").hidden=true;$("pUseRow").hidden=true;msg.className="msg";
+  if(!m||!/^\d+$/.test(ada)||!/^\d+$/.test(par)){msg.textContent="Mahalle / köy seç ve ada / parsel numarasını rakamla yaz.";msg.className="msg err";return}
+  msg.textContent="Sorgulanıyor…";
+  try{
+    const j=await getJSON(`${TKGM}/parsel/${m}/${ada}/${par}`);
+    const g=j.geometry;let ring=null;
+    if(g&&g.type==="Polygon")ring=g.coordinates[0];else if(g&&g.type==="MultiPolygon")ring=g.coordinates[0][0];
+    if(!ring)throw new Error("geometri yok");
+    lastParcel={ring:ring.map(([lon,lat])=>({lat,lon})),pr:j.properties||{}};
+    const pr=lastParcel.pr,dl=$("pInfo");dl.innerHTML="";
+    [["Parsel",pr.ozet],["Mevkii",pr.mevkii],["Nitelik",pr.nitelik],["Alan",pr.alan?pr.alan+" m²":""],["Pafta",pr.pafta]].forEach(([k,v])=>{if(!v)return;const dt=document.createElement("dt");dt.textContent=k;const dd=document.createElement("dd");dd.textContent=v;dl.append(dt,dd)});
+    dl.hidden=false;$("pUseRow").hidden=false;msg.textContent="Parsel bulundu.";
+  }catch(e){if(e.status===404){msg.className="msg err";msg.textContent="Bu ada / parsel bulunamadı. Numaraları ve mahalleyi kontrol et."}else tkgmErr(e,"Parsel")}
+};
+$("pUse").onclick=()=>{if(!lastParcel)return;setField(lastParcel.ring,lastParcel.pr.ozet||"Parsel","TKGM");$("pMsg").textContent="Tarla yüklendi. Sürüş sekmesine geç.";showTab("tab-drive")};
+
+// --- GPS ile köşe ---
+$("addCorner").onclick=()=>{
+  const g=$("gMsg");g.className="msg";
+  if(!lastFix){g.textContent="Önce GPS'i başlat ve konum gelmesini bekle.";startGps();return}
+  if(st.sample||st.field.source!=="gps"){st.field={corners:[],origin:{lat:lastFix.lat,lon:lastFix.lon},name:"GPS ile ölçülen tarla",source:"gps"};st.sample=false;st.idx=0;prevPos=null}
+  st.field.corners.push({lat:lastFix.lat,lon:lastFix.lon});
+  g.textContent=`${st.field.corners.length}. köşe eklendi (±${fmt(lastFix.acc,1)} m).`;rebuild();
+};
+$("undoCorner").onclick=()=>{st.field.corners.pop();rebuild()};
+$("clearField").onclick=()=>{st.field={corners:[],origin:lastFix?{lat:lastFix.lat,lon:lastFix.lon}:null,name:"",source:"gps"};st.sample=false;st.idx=0;prevPos=null;$("gMsg").textContent="Tarla temizlendi.";rebuild()};
+$("sample").onclick=()=>{loadSample();$("gMsg").textContent="Örnek tarla yüklendi. Sürüş sekmesinde simülasyonu deneyebilirsin."};
+
+// --- Dosyadan ---
+$("fileIn").onchange=async e=>{
+  const f=e.target.files[0],m=$("fMsg");if(!f)return;m.className="msg";
+  try{
+    const txt=await f.text();let ring=null;
+    if(/^\s*</.test(txt)){
+      const doc=new DOMParser().parseFromString(txt,"application/xml");const c=doc.getElementsByTagName("coordinates")[0];
+      if(c)ring=c.textContent.trim().split(/\s+/).map(s=>s.split(",").map(Number)).filter(a=>a.length>=2&&!isNaN(a[0])).map(([lon,lat])=>({lat,lon}));
+    }else{
+      let j=JSON.parse(txt);if(j.type==="FeatureCollection")j=j.features[0];if(j.type==="Feature")j=j.geometry;
+      if(j.type==="Polygon")ring=j.coordinates[0];else if(j.type==="MultiPolygon")ring=j.coordinates[0][0];
+      if(ring)ring=ring.map(([lon,lat])=>({lat,lon}));
+    }
+    if(!ring||ring.length<3)throw new Error();
+    setField(ring,f.name.replace(/\.[^.]+$/,""),"dosya");m.textContent=`${ring.length} noktalı tarla yüklendi.`;
+  }catch(err){m.className="msg err";m.textContent="Dosyada tarla sınırı bulunamadı. KML veya GeoJSON poligon dosyası seç."}
+};
+
+// --- Tarlalarım ---
+function renderFields(){
+  $("fsName").value=st.sample?"":(st.field.name||"");
+  const box=$("fsList");box.innerHTML="";
+  if(!lib.fields.length){box.innerHTML=`<div class="note">Henüz kayıtlı tarla yok. Parsel sorgu, köşe gezme veya dosyayla tarlayı yükle, adını yaz, "Kaydet"e bas.</div>`;return}
+  lib.fields.forEach((f,k)=>{
+    const cur=st.field.id===f.id;
+    const b=document.createElement("div");b.className="item"+(cur?" sel":"");
+    const g=document.createElement("button");g.className="grow";g.style.cssText="border:0;background:none;padding:0;box-shadow:none";
+    g.innerHTML=`<b>${esc(f.name)}</b><small>${fmt(f.da||0,1)} dekar · ${esc(f.source||"")}${f.idx?` · ${f.idx}. pasta kaldın`:""} · ${new Date(f.at).toLocaleDateString("tr-TR")}</small>`;
+    g.onclick=()=>{st.field={corners:f.corners.slice(),origin:f.origin,name:f.name,source:f.source,id:f.id};if(f.cfg)Object.assign(st.cfg,f.cfg);
+      st.sample=false;st.idx=f.idx||0;prevPos=null;["cHead","cLand","cPattern"].forEach(id=>$(id).value=st.cfg[{cHead:"head",cLand:"land",cPattern:"pattern"}[id]]);
+      rebuild();renderFields();$("fsMsg").textContent=`"${f.name}" yüklendi.`};
+    const d=document.createElement("button");d.className="del";d.textContent="Sil";
+    d.onclick=()=>{if(confirm(`"${f.name}" silinsin mi?`)){lib.fields.splice(k,1);libSave();renderFields()}};
+    b.append(g,d);box.appendChild(b);
+  });
+}
+$("fsSave").onclick=()=>{
+  const m=$("fsMsg");m.className="msg";
+  if(!plan){m.className="msg err";m.textContent="Önce bir tarla yükle (parsel, köşe veya dosya).";return}
+  const name=$("fsName").value.trim();if(!name){m.className="msg err";m.textContent="Tarlaya bir ad yaz.";$("fsName").focus();return}
+  let f=lib.fields.find(x=>x.id===st.field.id)||lib.fields.find(x=>x.name===name);
+  if(!f){f={id:"f"+Date.now()};lib.fields.unshift(f)}
+  Object.assign(f,{name,corners:st.field.corners,origin:st.field.origin,source:st.sample?"örnek":st.field.source,cfg:{...st.cfg},idx:st.idx,da:plan.area/1000,at:Date.now()});
+  st.field.id=f.id;st.field.name=name;st.sample=false;libSave();save();renderFields();renderSummary();m.textContent=`"${name}" kaydedildi.`;
+};
+// kaldığın pası kayıtlı tarlada da güncel tut
+function syncFieldIdx(){const f=lib.fields.find(x=>x.id===st.field.id);if(f&&f.idx!==st.idx){f.idx=st.idx;libSave()}}
+
+// --- Bu tarla için öneri ---
+function recommend(){
+  if(!plan)return null;
+  const w=workWidth(),T=st.tractor,I=st.imp,sp=spdRange(),v=(sp[0]+sp[1])/2;
+  // dönüş için gereken baş tarla: traktör + makine boyu ve dönüş yarıçapı (~dingil × 2), iş genişliğinin katına yuvarla
+  const need=T.L+st.dist.hitch+I.l+T.WB*2,head=Math.max(w,Math.ceil(need/w)*w);
+  const P=plan.P,u=plan.u,vv=plan.v;let a=1e9,b=-1e9,c=1e9,d=-1e9;P.forEach(p=>{const s=dot(p,u),t=dot(p,vv);a=Math.min(a,s);b=Math.max(b,s);c=Math.min(c,t);d=Math.max(d,t)});
+  const len=b-a,wid=d-c;
+  const isTava=I.isPlow&&!/döner|çift/i.test(I.n)||/diskli pulluk/i.test(I.n);
+  let land=null;if(isTava){const n=Math.max(1,Math.round(wid/40));land=Math.round(wid/n)}
+  const turns=plan.passes.length,hours=plan.dist/1000/v+turns*0.6/60+(head>0?(2*(len+wid)*Math.ceil(head/w))/1000/v:0);
+  const cap=w*v*0.75; // dekar/saat (alan verimi %75)
+  return{w,sp,v,head,land,isTava,len,wid,hours,cap,turns,da:plan.area/1000};
+}
+// Arazi eğimine göre tavsiye: eğimli tarlada eğime dik (kontur) sürmek erozyonu ve devrilme riskini azaltır.
+function slopeAdvice(drive){
+  const fs=window.V3&&window.V3.fieldSlope;
+  if(!fs)return `<i>⛰️</i><div><b>Arazi eğimi</b>${window.V3?"Yükseklik verisi yükleniyor… (internet gerekir, sonra telefonda saklanır)":"Bu telefonda 3B görünüm açılamadı, eğim hesaplanamıyor."}</div>`;
+  const ang=Math.abs(((drive-fs.down+540)%360)-180),along=Math.abs(Math.cos(ang*Math.PI/180))*fs.pct; // sürüş yönündeki eğim
+  const contour=(fs.down+90)%360,txt=`Tarla ortalama %${fmt(fs.pct,1)} eğimli, su ${compass(fs.down)} yönüne akıyor. Tarlada ${fmt(fs.hmax-fs.hmin,1)} m kot farkı var.`;
+  if(fs.pct<3)return `<i>⛰️</i><div><b>Arazi düz sayılır (%${fmt(fs.pct,1)})</b>${txt} Eğim yön seçimini etkilemez.</div>`;
+  const ok=along<fs.pct*0.5;
+  return `<i>⛰️</i><div><b>Eğim %${fmt(fs.pct,1)} – ${ok?"yön uygun":"dikkat"}</b>${txt} ${ok?"Önerilen yön eğime yaklaşık dik, bu iyi: toprak ve su daha az kayar.":
+    `Önerilen yönde %${fmt(along,1)} yokuş çıkıp ineceksin. Erozyonu azaltmak için eğime dik (${compass(contour)} ↔ ${compass((contour+180)%360)}) sürmeyi düşün; ${fs.pct>=12?"<b>eğim yüksek, yan yatma riskine karşı yavaş git.</b>":"yan eğimde yavaş git."}`}</div>`;
+}
+function renderAdvice(){
+  const box=$("advice"),r=recommend();
+  if(!r){box.innerHTML=`<h2>Sürüş önerisi</h2><div class="note">Tarla yüklenince bu tarla için en uygun sürüş şeklini ve hızı burada önereceğim.</div>`;return}
+  const b=bearing(plan.u.x,plan.u.y),h=Math.floor(r.hours),mn=Math.round((r.hours-h)*60);
+  box.innerHTML=`<h2>Bu tarla için öneri</h2><div class="adv">
+    <i>🧭</i><div><b>Yön: ${compass(b)} ↔ ${compass((b+180)%360)}</b>Tarlanın uzun kenarı (${fmt(r.len,0)} m) boyunca sür; kısa kenar ${fmt(r.wid,0)} m. Böylece en az dönüş yaparsın (${r.turns} pas).</div>
+    <i>${r.isTava?"⛰️":"↔️"}</i><div><b>${r.isTava?`Tavalı sürüş, ${r.land} m'lik tavalar`:"Mekik sürüş (gidip gel)"}</b>${r.isTava?"Sabit kulaklı pullukta her tavayı ortasından aç, sıra sonunda sağa dön. Böylece ortada sırt, kenarda karık kalır ve tarla düz kalır.":"Kenardan başla, her sıra sonunda bir pas yana geçip geri dön."}</div>
+    <i>🔁</i><div><b>Baş tarla: ${fmt(r.head,1)} m</b>Traktör ve makinenin rahat dönmesi için. İş genişliğinin tam katı (${fmt(r.head/r.w,0)} tur) seçildi, sonunda tarlanın etrafında dönerek bitirirsin.</div>
+    <i>⏱️</i><div><b>Hız: ${r.sp[0]}–${r.sp[1]} km/sa</b>${esc(st.imp.n)} için uygun aralık. Daha hızlı gidersen iş kalitesi düşer, yakıt artar; ağır toprakta alt sınıra yakın git.</div>
+    ${slopeAdvice(b)}
+    <i>🌾</i><div><b>Tahmini süre: ${h} sa ${mn} dk</b>${fmt(r.da,1)} dekar · saatte yaklaşık ${fmt(r.cap,1)} dekar işlenir (dönüşler dahil).</div>
+  </div><div class="row"><button id="advApply" class="main">Önerileri uygula</button></div>`;
+  $("advApply").onclick=()=>{st.cfg.head=+r.head.toFixed(2);st.cfg.pattern=r.isTava?"tava":"mekik";if(r.land)st.cfg.land=r.land;
+    ["cHead","cLand","cPattern"].forEach(id=>$(id).value=st.cfg[{cHead:"head",cLand:"land",cPattern:"pattern"}[id]]);st.idx=0;rebuild();
+    $("advApply").textContent="Uygulandı ✓"};
+}
+
+["cHead","cLand","cPattern"].forEach(id=>{const k={cHead:"head",cLand:"land",cPattern:"pattern"}[id],el=$(id);el.value=st.cfg[k];
+  el.addEventListener("input",()=>{const v=k==="pattern"?el.value:parseFloat(el.value);if(k==="pattern"||(!isNaN(v)&&v>=0)){st.cfg[k]=v;rebuild()}})});
+
+/* ================= TRAKTÖR ================= */
+function renderTractors(){
+  const q=$("tSearch").value.toLocaleLowerCase("tr"),box=$("tList");box.innerHTML="";
+  TRACTORS.filter(t=>t.n.toLocaleLowerCase("tr").includes(q)).forEach(t=>{
+    const b=document.createElement("button");b.className="item"+(st.tractor.n===t.n?" sel":"");
+    const L=document.createElement("div");L.textContent=t.n;const sm=document.createElement("small");sm.textContent="Kaynak: "+t.src;L.appendChild(sm);
+    const R=document.createElement("div");R.className="dim";
+    R.innerHTML=`U ${fmt(t.L,2)} · G ${fmt(t.W,2)} m<br>Dingil ${fmt(t.WB,2)} m`;
+    if(t.est&&t.est.length){const tg=document.createElement("span");tg.className="tag est";tg.textContent="tahmini";R.appendChild(document.createElement("br"));R.appendChild(tg)}
+    b.append(L,R);b.onclick=()=>{st.tractor={n:t.n,L:t.L,W:t.W,WB:t.WB};fillTractorForm();save();renderTractors();renderSummary()};
+    box.appendChild(b);
+  });
+}
+function fillTractorForm(){const t=st.tractor;$("tName").value=t.n;$("tL").value=t.L;$("tW").value=t.W;$("tWB").value=t.WB}
+[["tName","n"],["tL","L"],["tW","W"],["tWB","WB"]].forEach(([id,k])=>$(id).addEventListener("input",()=>{const v=k==="n"?$(id).value:parseFloat($(id).value);if(k==="n"||v>0){st.tractor[k]=v;save();renderSummary();renderTractors()}}));
+$("tSearch").addEventListener("input",renderTractors);
+
+/* ================= EKİPMAN ================= */
+function renderImpls(){
+  const box=$("iList");box.innerHTML="";
+  IMPLEMENTS.forEach(t=>{
+    const b=document.createElement("button");b.className="item"+(st.imp.n===t.n?" sel":"");
+    const L=document.createElement("div");L.textContent=t.n;const sm=document.createElement("small");
+    sm.textContent=(t.p==="tava"?"Tavalı sürüş":"Mekik sürüş")+(t.plow?` · ${t.plow[0]} gövde × ${t.plow[1]}"`:"");L.appendChild(sm);
+    const R=document.createElement("div");R.className="dim";R.innerHTML=`İş gen. ${fmt(t.plow?t.plow[0]*t.plow[1]*0.0254:t.w,2)} m<br>Uzunluk ${fmt(t.l,1)} m`;
+    b.append(L,R);
+    b.onclick=()=>{st.imp={n:t.n,w:t.w,l:t.l,p:t.p,isPlow:!!t.plow,bodies:t.plow?t.plow[0]:5,inch:t.plow?t.plow[1]:14,spd:t.spd.slice()};fillImplForm();rebuild();renderImpls()};
+    box.appendChild(b);
+  });
+  // kayıtlı makinelerim
+  const sb=$("isList");sb.innerHTML="";$("isBox").hidden=!lib.imps.length;
+  lib.imps.forEach((t,k)=>{
+    const b=document.createElement("div");b.className="item"+(st.imp.n===t.n?" sel":"");
+    const g=document.createElement("button");g.className="grow";g.style.cssText="border:0;background:none;padding:0;box-shadow:none";
+    g.innerHTML=`<b>${esc(t.n)}</b><small>İş gen. ${fmt(t.isPlow?t.bodies*t.inch*0.0254:t.w,2)} m · uzunluk ${fmt(t.l,1)} m · ${t.spd?t.spd.join("–"):"?"} km/sa</small>`;
+    g.onclick=()=>{st.imp=JSON.parse(JSON.stringify(t));fillImplForm();rebuild();renderImpls()};
+    const d=document.createElement("button");d.className="del";d.textContent="Sil";
+    d.onclick=()=>{if(confirm(`"${t.n}" silinsin mi?`)){lib.imps.splice(k,1);libSave();renderImpls()}};
+    b.append(g,d);sb.appendChild(b);
+  });
+}
+function fillImplForm(){const i=st.imp;$("iName").value=i.n;$("iSpd").value=spdRange().join("-");$("iW").value=+workWidth().toFixed(3);$("iL").value=i.l;$("iBodies").value=i.bodies;$("iInch").value=i.inch;
+  $("plowBox").hidden=!i.isPlow;$("iW").disabled=!!i.isPlow;$("plowNote").textContent=i.isPlow?`İş genişliği = ${i.bodies} × ${i.inch} inç × 2,54 = ${fmt(workWidth(),2)} m`:""}
+$("iName").addEventListener("input",()=>{st.imp.n=$("iName").value;save();renderSummary()});
+$("iW").addEventListener("input",()=>{const v=parseFloat($("iW").value);if(v>0){st.imp.w=v;rebuild()}});
+$("iL").addEventListener("input",()=>{const v=parseFloat($("iL").value);if(v>0){st.imp.l=v;rebuild()}});
+$("iSpd").addEventListener("input",()=>{const m=$("iSpd").value.match(/(\d+(?:[.,]\d+)?)\D+(\d+(?:[.,]\d+)?)/);
+  if(m){const a=parseFloat(m[1].replace(",",".")),b=parseFloat(m[2].replace(",","."));if(a>0&&b>=a){st.imp.spd=[a,b];save();renderSummary()}}});
+$("iSave").onclick=()=>{
+  const n=(st.imp.n||"").trim();if(!n){$("iMsg").textContent="Önce makineye bir ad ver.";return}
+  const copy=JSON.parse(JSON.stringify(st.imp));copy.spd=spdRange();
+  const k=lib.imps.findIndex(x=>x.n===n);if(k>=0)lib.imps[k]=copy;else lib.imps.unshift(copy);
+  libSave();renderImpls();$("iMsg").className="msg";$("iMsg").textContent=`"${n}" makinelerine kaydedildi. "Makine seç" sekmesinin en üstünde.`;
+};
+["iBodies","iInch"].forEach(id=>$(id).addEventListener("input",()=>{const v=parseFloat($(id).value);if(v>0){st.imp[id==="iBodies"?"bodies":"inch"]=v;fillImplForm();rebuild()}}));
+
+/* ================= MESAFE ================= */
+function fillDist(){const d=st.dist;$("dPhone").value=d.phone;$("dHitch").value=d.hitch;$("dCenter").value=d.center==null?"":d.center;$("dLat").value=d.lat}
+[["dPhone","phone"],["dHitch","hitch"],["dCenter","center"],["dLat","lat"]].forEach(([id,k])=>$(id).addEventListener("input",()=>{
+  const raw=$(id).value.trim(),v=parseFloat(raw);
+  if(k==="center"&&raw===""){st.dist.center=null}else if(!isNaN(v))st.dist[k]=v;else return;
+  $("dMsg").textContent=`Makine iş merkezi telefonun ${fmt(implBack(),2)} m gerisinde.`;save();renderSummary();tick()}));
+$("dAuto").onclick=()=>{st.dist.center=+(st.imp.l/2).toFixed(2);fillDist();$("dMsg").textContent=`C = ${fmt(st.dist.center,2)} m. Makine telefonun ${fmt(implBack(),2)} m gerisinde.`;save();renderSummary();tick()};
+
+/* ================= PİYASA: hava, borsa, 2. el ================= */
+// Her kaynak günde en fazla 1 kez başarılı şekilde indirilir; sonuç telefonda saklanır.
+const MK_KEY="tarla-piyasa-v1";
+let mk={};try{mk=JSON.parse(localStorage.getItem(MK_KEY))||{}}catch(e){mk={}}
+const mkSave=()=>{try{localStorage.setItem(MK_KEY,JSON.stringify(mk))}catch(e){}};
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const trDate=(iso,o)=>new Date(iso).toLocaleString("tr-TR",o||{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
+const WMO={0:"Açık",1:"Az bulutlu",2:"Parçalı bulutlu",3:"Kapalı",45:"Sis",48:"Kırağılı sis",51:"Hafif çisenti",53:"Çisenti",55:"Yoğun çisenti",56:"Donan çisenti",57:"Donan çisenti",61:"Hafif yağmur",63:"Yağmur",65:"Kuvvetli yağmur",66:"Donan yağmur",67:"Donan yağmur",71:"Hafif kar",73:"Kar",75:"Yoğun kar",77:"Kar taneleri",80:"Sağanak",81:"Sağanak",82:"Şiddetli sağanak",85:"Kar sağanağı",86:"Yoğun kar sağanağı",95:"Gök gürültülü",96:"Dolu riski",99:"Dolu riski"};
+const KAMAN_LL=[39.3576,33.7242];
+const deg=v=>{const r=Math.round(v);return (r===0?0:r)+"°"};
+
+async function fetchWx(){
+  const u="https://api.open-meteo.com/v1/forecast?latitude="+KAMAN_LL[0]+"&longitude="+KAMAN_LL[1]+
+    "&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code"+
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,et0_fao_evapotranspiration"+
+    "&hourly=soil_temperature_6cm,soil_moisture_3_to_9cm&forecast_days=7&timezone=Europe%2FIstanbul";
+  const r=await fetch(u);if(!r.ok)throw new Error("hava "+r.status);return r.json();
+}
+async function fetchBorsa(){
+  const r=await fetch("https://r.jina.ai/https://www.kirsehirtb.org.tr/",{headers:{"X-Return-Format":"html"}});
+  if(!r.ok)throw new Error("borsa "+r.status);
+  const doc=new DOMParser().parseFromString(await r.text(),"text/html");
+  const rows=[...doc.querySelectorAll(".KayanFiyat")].map(td=>{
+    const g=c=>(td.querySelector("."+c)?.textContent||"").trim();
+    const n=s=>parseFloat(s.replace(",","."));
+    return {ad:g("Ad1"),a:n(g("Deger1")),b:n(g("Deger2"))};
+  }).filter((x,i,arr)=>x.ad&&x.a>0&&x.b>0&&arr.findIndex(y=>y.ad===x.ad)===i);
+  if(!rows.length)throw new Error("borsa fiyat listesi bulunamadı");
+  return rows;
+}
+async function refreshMarket(){
+  if(!navigator.onLine){renderMarket();return}
+  const day=today(),jobs=[];
+  if(mk.wxDay!==day)jobs.push(fetchWx().then(d=>{mk.wx=d;mk.wxDay=day;mk.wxAt=new Date().toISOString()}).catch(()=>{}));
+  if(mk.borDay!==day)jobs.push(fetchBorsa().then(d=>{mk.bor=d;mk.borDay=day;mk.borAt=new Date().toISOString()}).catch(()=>{}));
+  if(!jobs.length){renderMarket();return}
+  $("mkUpd").textContent="Güncelleniyor…";
+  await Promise.all(jobs);mkSave();renderMarket();
+}
+function renderMarket(){
+  const parts=[];
+  if(mk.wxAt)parts.push("Hava: "+trDate(mk.wxAt));
+  if(mk.borAt)parts.push("Borsa: "+trDate(mk.borAt));
+  $("mkUpd").textContent=(parts.length?"Son güncelleme · "+parts.join(" · ")+". ":"")+"Günde bir kez, uygulama açılınca güncellenir.";
+  // --- hava ---
+  const w=mk.wx;
+  if(w&&w.daily){
+    const c=w.current||{},d=w.daily,h=w.hourly||{};
+    const noon=(h.time||[]).findIndex(t=>t.endsWith("T12:00"));
+    const st6=noon>=0?h.soil_temperature_6cm[noon]:null,sm=noon>=0?h.soil_moisture_3_to_9cm[noon]:null;
+    let html=`<div class="row" style="align-items:baseline;justify-content:space-between"><span class="big">${deg(c.temperature_2m)}</span><span>${esc(WMO[c.weather_code]||"")} · nem %${fmt(c.relative_humidity_2m,0)} · rüzgâr ${fmt(c.wind_speed_10m,0)} km/sa</span></div>`;
+    if(st6!=null)html+=`<dl class="kv"><dt>Toprak sıcaklığı (6 cm, öğlen)</dt><dd>${fmt(st6,1)} °C</dd><dt>Toprak nemi (3–9 cm)</dt><dd>%${fmt(sm*100,0)}</dd><dt>Bugün buharlaşma (ET₀)</dt><dd>${fmt(d.et0_fao_evapotranspiration[0],1)} mm</dd></dl>`;
+    html+=`<div class="wx">`;
+    d.time.forEach((t,i)=>{
+      const tags=[];
+      if(d.temperature_2m_min[i]<=0)tags.push("❄ don riski");
+      if(d.wind_speed_10m_max[i]<15&&d.precipitation_probability_max[i]<30)tags.push("ilaçlamaya uygun");
+      else if(d.wind_speed_10m_max[i]>=20)tags.push("ilaçlama yapma, rüzgâr");
+      if(d.precipitation_sum[i]>=5)tags.push("toprak işleme için ıslak olabilir");
+      const day=i===0?"Bugün":new Date(t+"T12:00").toLocaleDateString("tr-TR",{weekday:"long"});
+      html+=`<span class="d">${esc(day)}</span><span>${esc(WMO[d.weather_code[i]]||"")} · yağış %${fmt(d.precipitation_probability_max[i],0)}, ${fmt(d.precipitation_sum[i],1)} mm</span><span class="t">${deg(d.temperature_2m_min[i])} / ${deg(d.temperature_2m_max[i])}</span>`+
+        `<span class="s">rüzgâr en çok ${fmt(d.wind_speed_10m_max[i],0)} km/sa (hamle ${fmt(d.wind_gusts_10m_max[i],0)})${tags.length?" · "+esc(tags.join(" · ")):""}</span>`;
+    });
+    $("wxBody").className="";$("wxBody").innerHTML=html+"</div>";
+  }
+  // --- borsa ---
+  if(mk.bor&&mk.bor.length){
+    $("borBody").className="";
+    // Borsa sayfasındaki hayvan/et/süt fiyatlarının birimi farklı (baş, karkas); sadece bitkisel ürünler gösterilir.
+    $("borBody").innerHTML=`<div class="price">`+mk.bor.filter(x=>!/dana|koyun|kuzu|karkas|\bet\b|süt|keçi|oğlak/i.test(x.ad)).map(x=>{const lo=Math.min(x.a,x.b),hi=Math.max(x.a,x.b);
+      return `<span>${esc(x.ad)}</span><span>${fmt(lo,2)} – ${fmt(hi,2)} ₺/kg</span>`}).join("")+`</div>`;
+  }
+  renderIlan();
+}
+function renderIlan(){
+  const q=s=>encodeURIComponent(s);
+  const tr=st.tractor.n,im=st.imp.n.replace(/\s*\(.*\)\s*/,"").trim();
+  const L=[
+    [`${tr} ilanları`,"Türkiye geneli, seçili traktör modeli",`https://www.sahibinden.com/traktor?query_text=${q(tr)}`],
+    [`${im} ilanları`,"Türkiye geneli, seçili ekipman",`https://www.sahibinden.com/tarim-makineleri?query_text=${q(im)}`],
+    ["Kırşehir'deki tüm traktör ilanları","sahibinden.com",`https://www.sahibinden.com/traktor/kirsehir`],
+    ["Kırşehir'deki tarım makinesi ilanları","sahibinden.com",`https://www.sahibinden.com/tarim-makineleri/kirsehir`],
+    [`${tr} – Google'da ara`,"Diğer ilan siteleri ve bayi fiyatları",`https://www.google.com/search?q=${q("ikinci el "+tr+" fiyat")}`]
+  ];
+  $("ilanLinks").innerHTML=L.map(([t,s,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}<small>${esc(s)}</small></a>`).join("");
+}
+
+/* ================= SEKMELER ================= */
+function showTab(id){
+  if(id==="tab-market")renderMarket();
+  if(id==="tab-field")renderFields();
+  document.querySelectorAll(".tab").forEach(s=>s.hidden=s.id!==id);
+  document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===id));
+  window.scrollTo(0,0);draw();
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+document.querySelectorAll(".seg").forEach(seg=>seg.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+  seg.querySelectorAll("button").forEach(x=>{x.setAttribute("aria-selected",x===b);$(x.dataset.sub).hidden=x!==b});
+}));
+
+/* ================= BAŞLAT ================= */
+function rebuild(){buildPlan();save();renderSummary();const tag=$("mapTag");tag.hidden=!st.sample;tag.textContent="Örnek tarla";tick()}
+function tick(){guide();draw()}
+$("prev").onclick=()=>{if(st.idx>0){st.idx--;save();tick()}};
+$("next").onclick=()=>{if(plan&&st.idx<plan.passes.length-1){st.idx++;save();tick()}};
+$("startGps").onclick=startGps;$("simBtn").onclick=toggleSim;
+window.addEventListener("resize",draw);
+try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw)}catch(e){}
+
+load();
+fillTractorForm();renderTractors();fillImplForm();renderImpls();fillDist();
+if(!st.field.corners.length)loadSample();else rebuild();
+renderMarket();refreshMarket();renderFields();applyView();
+
+/* ================= TELEFONA YÜKLEME ================= */
+// Android/Chrome: tarayıcının "yükle" penceresini yakalayıp tek düğmeyle açarız.
+// iPhone: Safari bunu desteklemiyor, adım adım resimli tarif gösteririz.
+let installEv=null;
+const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+function installSeen(){try{return localStorage.getItem("install-kapat")==="1"}catch(e){return false}}
+function showInstall(){if(standalone||installSeen())return;
+  if(isIOS){$("installTxt").innerHTML="Safari'de alttaki <b>Paylaş</b> düğmesine (kare içinde yukarı ok ⬆️) bas, sonra <b>Ana Ekrana Ekle</b>'yi seç.";$("installBtn").hidden=true}
+  $("installCard").hidden=false}
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEv=e;showInstall()});
+window.addEventListener("appinstalled",()=>{$("installCard").hidden=true});
+if(isIOS)showInstall();
+$("installBtn").onclick=async()=>{
+  if(installEv){installEv.prompt();const r=await installEv.userChoice;installEv=null;if(r.outcome==="accepted")$("installCard").hidden=true}
+  else $("installTxt").innerHTML="Chrome'da sağ üstteki <b>⋮</b> menüsüne bas, <b>Uygulamayı yükle</b> veya <b>Ana ekrana ekle</b>'yi seç.";
+};
+$("installClose").onclick=()=>{$("installCard").hidden=true;try{localStorage.setItem("install-kapat","1")}catch(e){}};
+
+// Paylaş: QR kod + WhatsApp bağlantısı
+$("shareBtn").onclick=()=>{
+  const url=location.href.split("#")[0].replace(/index\.html$/,"");
+  $("shareUrl").textContent=url;
+  $("waBtn").href="https://wa.me/?text="+encodeURIComponent("Tarla Rehberi uygulaması: "+url+"\nAç, sonra \"Uygulamayı telefona yükle\" düğmesine bas.");
+  const box=$("qrBox");box.textContent="QR kod hazırlanıyor…";
+  const draw=()=>{try{const q=qrcode(0,"M");q.addData(url);q.make();box.innerHTML=q.createImgTag(6,0);box.querySelector("img").alt="Uygulama bağlantısının QR kodu"}catch(e){box.textContent="QR kod için internet gerekli."}};
+  if(window.qrcode)draw();else{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js";s.onload=draw;s.onerror=()=>box.textContent="QR kod için internet gerekli.";document.head.appendChild(s)}
+  $("shareDlg").showModal();
+};
+$("shareClose").onclick=()=>$("shareDlg").close();
+if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+<script type="module" src="view3d.js"></script>
+</body>
+</html>

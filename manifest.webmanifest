@@ -1,0 +1,16 @@
+{
+  "name": "Tarla Rehberi",
+  "short_name": "Tarla Rehberi",
+  "description": "Traktörle tarla sürerken GPS ile yön ve pas rehberi",
+  "lang": "tr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f3f1ea",
+  "theme_color": "#2f3a1f",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
