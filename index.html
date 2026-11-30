@@ -183,6 +183,11 @@ a.wa{flex:1;text-align:center;padding:12px;border-radius:12px;background:#25d366
       <button id="simBtn">Simülasyon</button>
       <button id="simMult" hidden style="flex:0 0 auto">Hız ×1</button>
     </div>
+    <div class="row">
+      <button id="alignBtn">📍 Hizala (buradayım)</button>
+      <button id="alignClr" style="flex:0 0 auto" hidden>Kaldır</button>
+    </div>
+    <div class="note" id="alignNote">GPS zamanla birkaç metre kayar. Makine bir önceki karığın tam yanındayken (ya da pasın başında doğru yerdeyken) "Hizala"ya bas: program kaymayı sıfırlar. Her 10–15 dakikada bir tekrarla.</div>
   </div>
   <div class="card" id="summary"></div>
 </section>
@@ -831,31 +836,115 @@ function showSpeed(kmh,note){
 
 /* ================= GPS ================= */
 function setGpsPill(t,c){const g=$("gps");g.textContent=t;g.className="pill "+(c||"")}
+// --- Kalman süzgeci: traktör zıplayamaz, ani yön değiştiremez. Konum (GPS) + hız/yön (Doppler)
+// ölçümlerini sabit hız modeliyle birleştirir; titremeyi yumuşatır, kötü ölçümü dışarıda bırakır.
+const KF={init:false,key:"",t:0,ax:null,ay:null,bad:0};
+function kfAxis(p,v,R){return{p,v,P:[[R,0],[0,4]]}}
+function kfPredict(a,dt,q){const P=a.P,d2=dt*dt;a.p+=a.v*dt;
+  const p00=P[0][0]+dt*(P[1][0]+P[0][1])+d2*P[1][1]+q*d2*d2/4,p01=P[0][1]+dt*P[1][1]+q*d2*dt/2,p11=P[1][1]+q*d2;
+  a.P=[[p00,p01],[p01,p11]]}
+function kfUpd(a,z,R,i){ // i=0 konum, i=1 hız ölçümü
+  const P=a.P,y=z-(i?a.v:a.p),S=P[i][i]+R,K0=P[0][i]/S,K1=P[1][i]/S;a.p+=K0*y;a.v+=K1*y;
+  const r0=P[i][0],r1=P[i][1];a.P=[[P[0][0]-K0*r0,P[0][1]-K0*r1],[P[1][0]-K1*r0,P[1][1]-K1*r1]];return y*y/S}
+function kfReset(){KF.init=false;KF.bad=0}
+const KF_Q=0.6*0.6; // traktörün ivmesi (m/s²)²
+// --- Pusula: yavaş giderken ve dururken yön. Kabin içi sapmayı GPS yönüyle kendisi kalibre eder.
+let pus=null,compOff=0,compN=0; // pus: son pusula okuması {h,t}
+const angDiff=(a,b)=>((a-b+540)%360)-180;
+function onOrient(e){
+  let h=null;
+  if(e.webkitCompassHeading!=null&&!isNaN(e.webkitCompassHeading))h=e.webkitCompassHeading; // iPhone
+  else if(e.alpha!=null&&(e.absolute||e.type==="deviceorientationabsolute")){
+    const R=Math.PI/180,a=e.alpha*R,b=(e.beta||0)*R,g=(e.gamma||0)*R;
+    // telefonun arka yüzü (kamera) traktörün önüne bakar; telefon yatıksa üst kenarı kullan
+    const Eb=-Math.sin(g)*Math.cos(a)-Math.cos(g)*Math.sin(b)*Math.sin(a),Nb=-Math.sin(g)*Math.sin(a)+Math.cos(g)*Math.sin(b)*Math.cos(a);
+    h=Math.hypot(Eb,Nb)>0.5?Math.atan2(Eb,Nb)/R:-e.alpha;
+  }
+  if(h==null)return;h=(h+360)%360;
+  pus=pus&&Date.now()-pus.t<1000?{h:(pus.h+angDiff(h,pus.h)*0.25+360)%360,t:Date.now()}:{h,t:Date.now()};
+}
+function startCompass(){
+  try{
+    if(typeof DeviceOrientationEvent!=="undefined"&&typeof DeviceOrientationEvent.requestPermission==="function")
+      DeviceOrientationEvent.requestPermission().then(r=>{if(r==="granted")window.addEventListener("deviceorientation",onOrient)}).catch(()=>{});
+    else if("ondeviceorientationabsolute" in window)window.addEventListener("deviceorientationabsolute",onOrient);
+    else window.addEventListener("deviceorientation",onOrient);
+  }catch(e){}
+}
+function compassHdg(){return pus&&Date.now()-pus.t<2000?(pus.h+compOff+360)%360:null}
+// --- Kayma düzeltmesi (Hizala): telefon GPS'i yavaş yavaş kayar; bilinen bir yerde sıfırlanır.
+function gpsOff(){const o=st.gpsOff;return o&&o.key===fieldKeyStr()?o:null}
+function fieldKeyStr(){const o=st.field.origin;return o?o.lat.toFixed(6)+","+o.lon.toFixed(6):""}
+let cornerBuf=null,gpsHdg=null,gpsSpd=0;
 function onFix(f){
   const c=f.coords;lastFix={lat:c.latitude,lon:c.longitude,acc:c.accuracy};
+  if(cornerBuf)cornerBuf.push({lat:c.latitude,lon:c.longitude,acc:Math.max(.5,c.accuracy||5)});
   if(!st.field.origin){st.field.origin={lat:c.latitude,lon:c.longitude};save()}
-  const acc=c.accuracy;setGpsPill(`GPS ±${fmt(acc,acc<10?1:0)} m`,acc<=3?"ok":acc<=8?"warn":"bad");
+  const acc=c.accuracy||99,weak=acc>15;
+  setGpsPill(weak?`GPS ±${fmt(acc,0)} m · zayıf`:`GPS ±${fmt(acc,acc<10?1:0)} m`,acc<=3?"ok":acc<=8?"warn":"bad");
   if(sim)return;
-  const p=toLocal(c.latitude,c.longitude);
-  // hız: telefonun verdiği hız, yoksa iki konum arası mesafe / süre
-  let kmh=null;
-  if(c.speed!=null&&!isNaN(c.speed))kmh=c.speed*3.6;
-  else if(lastSpd){const dt=(f.timestamp-lastSpd.t)/1000;if(dt>0.5)kmh=Math.hypot(p.x-lastSpd.x,p.y-lastSpd.y)/dt*3.6}
-  if(!lastSpd||(f.timestamp-lastSpd.t)>900)lastSpd={x:p.x,y:p.y,t:f.timestamp};
-  if(kmh!=null)showSpeed(kmh);
-  let hdg=(c.heading!=null&&!isNaN(c.heading)&&c.speed>0.5)?c.heading:null;
-  if(hdg==null&&prevPos&&Math.hypot(p.x-prevPos.x,p.y-prevPos.y)>1.5)hdg=bearing(p.x-prevPos.x,p.y-prevPos.y);
-  if(!prevPos||Math.hypot(p.x-prevPos.x,p.y-prevPos.y)>1.5)prevPos=p;
-  pos={x:p.x,y:p.y,hdg:hdg??(pos?pos.hdg:0)};
-  // işlenen yeri kaydet (dururken / yön belli değilken kaydetme)
+  const z=toLocal(c.latitude,c.longitude),t=f.timestamp/1000,key=fieldKeyStr();
+  if(!KF.init||KF.key!==key||t-KF.t>30){
+    if(weak&&KF.init&&KF.key===key)return; // ilk konumu zayıf ölçümle başlatma
+    KF.ax=kfAxis(z.x,0,acc*acc);KF.ay=kfAxis(z.y,0,acc*acc);KF.init=true;KF.key=key;KF.t=t;KF.bad=0;
+  }else{
+    const dt=Math.max(0,Math.min(5,t-KF.t));KF.t=t;kfPredict(KF.ax,dt,KF_Q);kfPredict(KF.ay,dt,KF_Q);
+    // Doppler hızı çok daha isabetlidir: önce onu işle
+    if(c.speed!=null&&!isNaN(c.speed)){
+      if(c.speed>0.3&&c.heading!=null&&!isNaN(c.heading)){const h=c.heading*Math.PI/180;kfUpd(KF.ax,c.speed*Math.sin(h),0.16,1);kfUpd(KF.ay,c.speed*Math.cos(h),0.16,1)}
+      else if(c.speed<=0.3){kfUpd(KF.ax,0,0.09,1);kfUpd(KF.ay,0,0.09,1)}
+    }
+    // kötü ölçümü at: telefon zayıf diyorsa ya da süzgecin beklediğinden çok uzaksa (üst üste 5 kez olursa yeniden başla)
+    const R=Math.max(1,acc*acc),sx=KF.ax.P[0][0]+R,syy=KF.ay.P[0][0]+R,ex=z.x-KF.ax.p,ey=z.y-KF.ay.p,m=ex*ex/sx+ey*ey/syy;
+    if(weak||m>25){if(++KF.bad>=5){KF.ax=kfAxis(z.x,0,R);KF.ay=kfAxis(z.y,0,R);KF.bad=0}}
+    else{KF.bad=0;kfUpd(KF.ax,z.x,R,0);kfUpd(KF.ay,z.y,R,0)}
+  }
+  gpsSpd=Math.hypot(KF.ax.v,KF.ay.v);
+  if(gpsSpd>0.6){gpsHdg=bearing(KF.ax.v,KF.ay.v);
+    // pusulayı GPS yönüyle kalibre et (telefon kabinde eğik takılmış olabilir, kabin metali sapma yapar)
+    if(pus&&Date.now()-pus.t<2000&&gpsSpd>0.9){const d=angDiff(gpsHdg,pus.h);compOff=compN<5?(compN?compOff+angDiff(d,compOff)/(compN+1):d):(compOff+angDiff(d,compOff)*0.1+360)%360;compN++}}
+  showSpeed(gpsSpd*3.6);
+  gpsPose();
   const fdt=lastFixT?(f.timestamp-lastFixT)/1000:0;lastFixT=f.timestamp;
-  covUpdate(pos,fdt,(kmh==null?true:kmh>0.8)&&hdg!=null);covCheck(pos);
+  covUpdate(pos,fdt,gpsSpd>0.25&&pos.hdgOk);covCheck(pos);
   tick();
 }
+// süzgeçten konum + yön (+ Hizala düzeltmesi); iki GPS ölçümü arasında da tahminle akıcı ilerler
+function gpsPose(dtAhead=0){
+  if(!KF.init)return;
+  const o=gpsOff(),x=KF.ax.p+KF.ax.v*dtAhead+(o?o.x:0),y=KF.ay.p+KF.ay.v*dtAhead+(o?o.y:0);
+  let h=null,ok=false;
+  if(gpsSpd>0.6){h=gpsHdg;ok=true}else{const ch=compassHdg();if(ch!=null){h=ch;ok=compN>=3}}
+  pos={x,y,hdg:h??(pos?pos.hdg:0),hdgOk:ok};
+}
 let lastFixT=0;
+function alignNote(msg){
+  const o=gpsOff(),el=$("alignNote");$("alignClr").hidden=!o;
+  if(msg){el.textContent=msg;return}
+  if(o){const m=Math.round((Date.now()-o.at)/60000);el.textContent=`GPS düzeltmesi açık: ${fmt(Math.hypot(o.x,o.y),1)} m · ${m<1?"az önce":m+" dk önce"} hizalandı.${m>=15?" Yeniden hizalamanın zamanı geldi.":""}`}
+}
+$("alignBtn").onclick=()=>{
+  if(sim){alignNote("Simülasyonda hizalamaya gerek yok; gerçek GPS ile kullanılır.");return}
+  if(!KF.init||!pos){alignNote("Önce GPS'i başlat ve konumun gelmesini bekle.");startGps();return}
+  if(!plan||!plan.passes[st.idx]){alignNote("Önce tarla tanımla.");return}
+  const p=plan.passes[st.idx],{r}=passGeom(p),ip=implPoint(pos),cr=dot({x:ip.x-p.S.x,y:ip.y-p.S.y},r);
+  if(Math.abs(cr)>12){alignNote(`Şu anki pastan ${fmt(Math.abs(cr),0)} m uzaktasın. Makine pasın üstündeyken bas (gerekirse ◀ ▶ ile doğru pası seç).`);return}
+  const o=gpsOff()||{x:0,y:0};
+  st.gpsOff={key:fieldKeyStr(),x:o.x-cr*r.x,y:o.y-cr*r.y,at:Date.now()};save();
+  gpsPose();tick();alignNote();
+  $("alignNote").textContent=`Hizalandı: ${fmt(Math.abs(cr)*100,0)} cm ${cr>0?"sağa":"sola"} kayma düzeltildi. `+$("alignNote").textContent;
+};
+$("alignClr").onclick=()=>{st.gpsOff=null;save();gpsPose();tick();$("alignClr").hidden=true;$("alignNote").textContent="GPS düzeltmesi kaldırıldı."};
+setInterval(()=>{if(gpsOff()&&!$("tab-drive").hidden)alignNote()},30000);
+setInterval(()=>{ // GPS açıkken 5 kez/sn tahmini konumla ekranı akıt
+  if(sim||watchId==null||!KF.init||document.hidden)return;
+  const ahead=Math.min(1.5,Date.now()/1000-KF.t);if(ahead<0.05)return;
+  gpsPose(ahead);guide();if(!use3())draw();
+},200);
 function startGps(){
   if(!("geolocation" in navigator)){setGpsPill("GPS yok","bad");return}
   if(watchId!=null)return;
+  startCompass();
   setGpsPill("GPS aranıyor…","warn");
   watchId=navigator.geolocation.watchPosition(onFix,e=>{setGpsPill(e.code===1?"Konum izni yok":"GPS yok","bad");$("sub").textContent=e.code===1?"Telefon ayarlarından bu uygulamaya konum izni ver.":"Konum alınamadı: "+e.message},{enableHighAccuracy:true,maximumAge:0,timeout:20000});
   try{navigator.wakeLock&&navigator.wakeLock.request("screen").catch(()=>{})}catch(e){}
@@ -1013,9 +1102,19 @@ $("pUse").onclick=()=>{if(!lastParcel)return;setField(lastParcel.ring,lastParcel
 $("addCorner").onclick=()=>{
   const g=$("gMsg");g.className="msg";
   if(!lastFix){g.textContent="Önce GPS'i başlat ve konum gelmesini bekle.";startGps();return}
-  if(st.sample||st.field.source!=="gps"){st.field={corners:[],origin:{lat:lastFix.lat,lon:lastFix.lon},name:"GPS ile ölçülen tarla",source:"gps"};st.sample=false;st.idx=0;prevPos=null}
-  st.field.corners.push({lat:lastFix.lat,lon:lastFix.lon});
-  g.textContent=`${st.field.corners.length}. köşe eklendi (±${fmt(lastFix.acc,1)} m).`;rebuild();
+  if(cornerBuf)return;
+  // tek ölçüm yerine 12 sn boyunca gelen konumların isabete göre ağırlıklı ortalaması
+  cornerBuf=[];const btn=$("addCorner");btn.disabled=true;let s=12;
+  g.textContent=`Ölçülüyor… ${s} sn. Traktörü kıpırdatma.`;
+  const tm=setInterval(()=>{
+    if(--s>0){g.textContent=`Ölçülüyor… ${s} sn. Traktörü kıpırdatma. (${cornerBuf.length} ölçüm)`;return}
+    clearInterval(tm);const B=cornerBuf.length?cornerBuf:[lastFix];cornerBuf=null;btn.disabled=false;
+    let sw=0,la=0,lo=0;B.forEach(b=>{const w=1/(b.acc*b.acc);sw+=w;la+=b.lat*w;lo+=b.lon*w});
+    const pt={lat:la/sw,lon:lo/sw},est=Math.max(...B.map(b=>b.acc))/Math.sqrt(B.length);
+    if(st.sample||st.field.source!=="gps"){st.field={corners:[],origin:{lat:pt.lat,lon:pt.lon},name:"GPS ile ölçülen tarla",source:"gps"};st.sample=false;st.idx=0;prevPos=null}
+    st.field.corners.push(pt);
+    g.textContent=`${st.field.corners.length}. köşe eklendi: ${B.length} ölçümün ortalaması (yaklaşık ±${fmt(Math.min(lastFix.acc,est*1.5),1)} m).`;rebuild();
+  },1000);
 };
 $("undoCorner").onclick=()=>{st.field.corners.pop();rebuild()};
 $("clearField").onclick=()=>{st.field={corners:[],origin:lastFix?{lat:lastFix.lat,lon:lastFix.lon}:null,name:"",source:"gps"};st.sample=false;st.idx=0;prevPos=null;$("gMsg").textContent="Tarla temizlendi.";rebuild()};
@@ -1526,7 +1625,7 @@ window.addEventListener("resize",draw);
 try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw)}catch(e){}
 
 load();
-fillTractorForm();renderTractors();fillImplForm();renderImpls();fillDist();fillCfg();
+fillTractorForm();renderTractors();fillImplForm();renderImpls();fillDist();fillCfg();alignNote();
 if(!st.field.corners.length)loadSample();else rebuild();
 renderMarket();refreshMarket();renderFields();applyView();
 

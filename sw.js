@@ -1,5 +1,5 @@
 // Uygulama dosyalarını telefona kaydeder; tarlada internet olmasa da açılır.
-const CACHE = "tarla-rehberi-v10";
+const CACHE = "tarla-rehberi-v11";
 const TILES = "tarla-karolar-v1";   // uydu ve yükseklik karoları (bir kez inince internetsiz de görünür)
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./view3d.js", "./three.module.min.js"];
 const TILE_HOSTS = ["server.arcgisonline.com", "s3.amazonaws.com"];
