@@ -1,5 +1,5 @@
 // Uygulama dosyalarını telefona kaydeder; tarlada internet olmasa da açılır.
-const CACHE = "tarla-rehberi-v7";
+const CACHE = "tarla-rehberi-v10";
 const TILES = "tarla-karolar-v1";   // uydu ve yükseklik karoları (bir kez inince internetsiz de görünür)
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./view3d.js", "./three.module.min.js"];
 const TILE_HOSTS = ["server.arcgisonline.com", "s3.amazonaws.com"];
@@ -19,7 +19,7 @@ self.addEventListener("fetch", e => {
   }
   if (url.origin !== location.origin) return; // TKGM, hava, borsa doğrudan internetten
   e.respondWith(
-    fetch(e.request).then(r => {
+    fetch(e.request, { cache: "no-cache" }).then(r => { // tarayıcı önbelleğini atla: yeni sürüm hemen gelsin
       const copy = r.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy));
       return r;

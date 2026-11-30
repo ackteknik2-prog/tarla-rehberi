@@ -69,7 +69,13 @@ KULLANIM
                    Bir tarlanın arazisi ilk açılışta internetle iner, sonra telefonda
                    kalır. "Üstten harita" düğmesiyle eski düz haritaya geçilir.
   Sürüş sekmesi  : "GPS'i başlat". Ekran nereden başlayacağını, hangi yöne
-                   gideceğini ve kaç cm sağa/sola çekeceğini gösterir.
+                   gideceğini ve kaç cm sağa/sola çekeceğini gösterir. Önceki pasla
+                   arada boşluk ya da çakışma olursa haritanın üstünde uyarı çıkar.
+  Desen önerisi  : Tarla sekmesindeki öneri kartı tarlanın şekline göre mekik,
+                   tavalı ve dönerek sürüş seçeneklerini süreleriyle listeler.
+  Defter sekmesi : İşlenen alan, süre, çakışma, boşluk ve tahmini yakıt kendiliğinden
+                   kaydedilir. "İşi bitir" ile deftere yazılır; yıllık özet ve
+                   Excel tablosu da buradan alınır.
 
 ÖNEMLİ: Telefon GPS'i genelde ±3-5 m hata yapar. Yön, başlangıç ve pas
 sırası için güvenilirdir; santim hassasiyeti için RTK GPS alıcısı gerekir.

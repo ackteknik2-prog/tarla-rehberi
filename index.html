@@ -93,7 +93,13 @@ input,select{font:600 1.05rem var(--body);padding:10px 10px;border:1px solid var
 .links{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .links a{display:block;padding:11px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--fg);text-decoration:none;font-weight:600}
 .links a small{display:block;font-weight:400;color:var(--muted)}
-nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(6,1fr);background:var(--nav);
+#covHud{position:absolute;left:50%;top:54px;transform:translateX(-50%);padding:6px 12px;border-radius:999px;font:700 .9rem var(--body);white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.3);z-index:2}
+#covHud.bad{background:var(--bad);color:#fff}#covHud.warn{background:var(--warn);color:#000}
+canvas.covmap{height:240px;min-height:0;margin-top:10px;border-radius:12px;background:var(--bg)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.8rem;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-2px}
+.tag.ok{background:var(--ok);color:#fff}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(7,1fr);background:var(--nav);
   padding:6px max(4px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(4px,env(safe-area-inset-left,0px));z-index:5}
 nav{border-radius:18px 18px 0 0;box-shadow:0 -4px 16px rgba(0,0,0,.2)}
 nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
@@ -155,6 +161,7 @@ a.wa{flex:1;text-align:center;padding:12px;border-radius:12px;background:#25d366
   <div id="mapWrap"><canvas id="map"></canvas><canvas id="map3d" hidden></canvas><span id="mapTag" hidden></span>
     <button id="viewBtn">Harita</button>
     <div id="slopeHud" hidden></div>
+    <div id="covHud" hidden></div>
     <span id="v3Status" hidden></span>
     <span id="attrib" hidden>Uydu: Esri, Maxar · Yükseklik: AWS Terrain Tiles</span>
     <div id="speedo"><b id="spdVal">–</b><span>km/sa</span><small id="spdRec"></small></div><button id="followBtn">Traktörü takip et</button></div>
@@ -174,6 +181,7 @@ a.wa{flex:1;text-align:center;padding:12px;border-radius:12px;background:#25d366
     <div class="row">
       <button id="startGps" class="main">GPS'i başlat</button>
       <button id="simBtn">Simülasyon</button>
+      <button id="simMult" hidden style="flex:0 0 auto">Hız ×1</button>
     </div>
   </div>
   <div class="card" id="summary"></div>
@@ -238,9 +246,11 @@ a.wa{flex:1;text-align:center;padding:12px;border-radius:12px;background:#25d366
         <option value="auto">Ekipmana göre</option>
         <option value="tava">Tavalı (ortadan açma)</option>
         <option value="mekik">Mekik (kenardan gidip gel)</option>
+        <option value="donerek">Dönerek (çevreden içe)</option>
       </select></label>
+      <label>Sürüş yönü (°)<input id="cDir" inputmode="decimal" placeholder="otomatik"></label>
     </div>
-    <div class="note">Tava genişliği sadece tavalı sürüşte kullanılır (sabit kulaklı pulluk).</div>
+    <div class="note">Tava genişliği sadece tavalı sürüşte kullanılır (sabit kulaklı pulluk). Sürüş yönü boşsa tarlanın uzun kenarı seçilir (0° = Kuzey, 90° = Doğu).</div>
   </div>
 </section>
 
@@ -360,6 +370,29 @@ a.wa{flex:1;text-align:center;padding:12px;border-radius:12px;background:#25d366
   </div>
 </section>
 
+<!-- ============ İŞ DEFTERİ ============ -->
+<section id="tab-log" class="tab" hidden>
+  <div class="card">
+    <h2>Şu anki iş</h2>
+    <div id="wkBody"></div>
+    <canvas id="covMap" class="covmap" hidden></canvas>
+    <div class="legend" id="covLeg" hidden><span><i style="background:#7a5230"></i>İşlendi</span><span><i style="background:#e0402c"></i>Çift işlendi</span><span><i style="background:#ffd34d"></i>Boşluk</span><span><i style="background:#d8c58a"></i>Henüz değil</span></div>
+    <div class="row"><button id="wkFinish" class="main">İşi bitir, deftere yaz</button><button id="wkReset">Sıfırla</button></div>
+    <div id="wkMsg" class="msg"></div>
+  </div>
+  <div class="card">
+    <h2>Bu yılın özeti</h2>
+    <div id="lgSum"></div>
+    <div class="grid"><label>Mazot fiyatı (₺/L)<input id="lgFuel" type="number" step="0.1" min="0" placeholder="örn. 45"></label></div>
+    <div class="note">Yakıt, makine türüne göre ortalama tüketimle tahmin edilir (örn. pulluk ~2,8 L/da, diskaro ~1,1 L/da). Toprak ağırsa daha fazla yakar.</div>
+  </div>
+  <div class="card">
+    <h2>İş defteri</h2>
+    <div id="lgList" class="list" style="max-height:none"></div>
+    <div class="row"><button id="lgCsv">Tabloyu indir (Excel)</button></div>
+  </div>
+</section>
+
 <nav role="tablist">
   <button data-tab="tab-drive" aria-selected="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/><path d="M3.5 10.5h6M14.5 10.5h6M12 14.5V21"/></svg><b>Sürüş</b></button>
   <button data-tab="tab-field"><svg viewBox="0 0 24 24"><path d="M3 18l4-12h10l4 12z"/><path d="M8 18l2-12M12 18V6M16 18l-2-12"/></svg><b>Tarla</b></button>
@@ -367,6 +400,7 @@ a.wa{flex:1;text-align:center;padding:12px;border-radius:12px;background:#25d366
   <button data-tab="tab-impl"><svg viewBox="0 0 24 24"><path d="M3 7h18M6 7v6l-2 4M11 7v6l-2 4M16 7v6l-2 4M21 7v6l-2 4"/></svg><b>Ekipman</b></button>
   <button data-tab="tab-dist"><svg viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/></svg><b>Mesafe</b></button>
   <button data-tab="tab-market"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V5M16 20v-7M21 20H3"/><circle cx="18.5" cy="5.5" r="2.5"/></svg><b>Piyasa</b></button>
+  <button data-tab="tab-log"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6M9 11h4"/></svg><b>Defter</b></button>
 </nav>
 
 <script>
@@ -395,27 +429,29 @@ const TRACTORS=[
 // w: iş genişliği, l: uzunluk (m), p: sürüş şekli, plow: gövde × inç
 const IMPLEMENTS=[
  // spd: önerilen çalışma hızı aralığı (km/sa), yaygın üretici / ziraat fakültesi önerileri
- {n:"Kulaklı pulluk (sabit)",w:1.78,l:2.6,p:"tava",plow:[5,14],spd:[5,7]},
- {n:"Döner (çift yönlü) pulluk",w:1.42,l:3.0,p:"mekik",plow:[4,14],spd:[5,7]},
- {n:"Diskli pulluk",w:1.0,l:2.0,p:"tava",spd:[5,8]},
- {n:"Çizel (dip kazan)",w:2.5,l:1.8,p:"mekik",spd:[5,8]},
- {n:"Diskaro (diskli tırmık)",w:3.0,l:2.6,p:"mekik",spd:[8,12]},
- {n:"Kültivatör",w:3.0,l:2.0,p:"mekik",spd:[8,12]},
- {n:"Rotovatör (çapa makinesi)",w:2.0,l:1.2,p:"mekik",spd:[3,6]},
- {n:"Yaylı tırmık",w:4.0,l:1.6,p:"mekik",spd:[10,14]},
- {n:"Merdane / tapan",w:4.0,l:1.5,p:"mekik",spd:[7,10]},
- {n:"Hububat mibzeri",w:3.0,l:1.8,p:"mekik",spd:[6,9]},
- {n:"Hassas ekim makinesi (6 sıra × 70 cm)",w:4.2,l:1.9,p:"mekik",spd:[5,7]},
- {n:"Gübre serpme makinesi",w:12,l:1.2,p:"mekik",spd:[8,12]},
- {n:"Tarla pülverizatörü (ilaçlama)",w:12,l:1.5,p:"mekik",spd:[6,8]},
- {n:"Çayır biçme makinesi",w:2.1,l:1.5,p:"mekik",spd:[8,12]},
- {n:"Ara çapa makinesi",w:2.8,l:1.5,p:"mekik",spd:[4,7]}
+ // yak: ortalama mazot tüketimi (L/dekar), orta bünyeli toprakta yaygın değerler
+ {n:"Kulaklı pulluk (sabit)",w:1.78,l:2.6,p:"tava",plow:[5,14],spd:[5,7],yak:2.8},
+ {n:"Döner (çift yönlü) pulluk",w:1.42,l:3.0,p:"mekik",plow:[4,14],spd:[5,7],yak:2.8},
+ {n:"Diskli pulluk",w:1.0,l:2.0,p:"tava",spd:[5,8],yak:2.4},
+ {n:"Çizel (dip kazan)",w:2.5,l:1.8,p:"mekik",spd:[5,8],yak:2.0},
+ {n:"Diskaro (diskli tırmık)",w:3.0,l:2.6,p:"mekik",spd:[8,12],yak:1.1},
+ {n:"Kültivatör",w:3.0,l:2.0,p:"mekik",spd:[8,12],yak:0.9},
+ {n:"Rotovatör (çapa makinesi)",w:2.0,l:1.2,p:"mekik",spd:[3,6],yak:2.0},
+ {n:"Yaylı tırmık",w:4.0,l:1.6,p:"mekik",spd:[10,14],yak:0.5},
+ {n:"Merdane / tapan",w:4.0,l:1.5,p:"mekik",spd:[7,10],yak:0.4},
+ {n:"Hububat mibzeri",w:3.0,l:1.8,p:"mekik",spd:[6,9],yak:0.6},
+ {n:"Hassas ekim makinesi (6 sıra × 70 cm)",w:4.2,l:1.9,p:"mekik",spd:[5,7],yak:0.6},
+ {n:"Gübre serpme makinesi",w:12,l:1.2,p:"mekik",spd:[8,12],yak:0.2},
+ {n:"Tarla pülverizatörü (ilaçlama)",w:12,l:1.5,p:"mekik",spd:[6,8],yak:0.25},
+ {n:"Çayır biçme makinesi",w:2.1,l:1.5,p:"mekik",spd:[8,12],yak:0.7},
+ {n:"Ara çapa makinesi",w:2.8,l:1.5,p:"mekik",spd:[4,7],yak:0.6}
 ];
-// Kullanıcının yazdığı makine adından hız aralığı tahmini
-function guessSpd(n){const t=(n||"").toLocaleLowerCase("tr").trim();if(!t)return[6,9];
+// Kullanıcının yazdığı makine adından listedeki makineyi tahmin et
+function findImp(n){const t=(n||"").toLocaleLowerCase("tr").trim();if(!t)return null;
   const lc=i=>i.n.toLocaleLowerCase("tr");
-  const f=IMPLEMENTS.find(i=>lc(i)===t)||IMPLEMENTS.find(i=>t.startsWith(lc(i).split(/[ (]/)[0]))||IMPLEMENTS.find(i=>t.includes(lc(i).split(/[ (]/)[0]));
-  return f?f.spd:[6,9]}
+  return IMPLEMENTS.find(i=>lc(i)===t)||IMPLEMENTS.find(i=>t.startsWith(lc(i).split(/[ (]/)[0]))||IMPLEMENTS.find(i=>t.includes(lc(i).split(/[ (]/)[0]))||null}
+function guessSpd(n){const f=findImp(n);return f?f.spd:[6,9]}
+function yakOf(n){const f=findImp(n);return f?f.yak:1.0}
 function spdRange(){const s=st.imp.spd;return Array.isArray(s)&&s[1]>0?s:guessSpd(st.imp.n)}
 
 /* ================= DURUM ================= */
@@ -469,13 +505,38 @@ function mainDir(P){
   if(best.lv>best.lu)best.u={x:-best.v.x,y:-best.v.y};
   return best.u;
 }
-function buildPlan(){
-  const F=st.field;
-  if(!F.origin||F.corners.length<3){plan=null;return}
-  const P=F.corners.map(c=>toLocal(c.lat,c.lon)),n=P.length;
-  const u=mainDir(P),v={x:u.y,y:-u.x};
+function dirVec(deg){const r=deg*Math.PI/180;return{x:Math.sin(r),y:Math.cos(r)}}
+function polyArea(P){let a=0;for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];a+=p.x*q.y-q.x*p.y}return a/2}
+function inPoly(p,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)c=!c}return c}
+// Çevreden içe (dönerek) sürüş: tarlanın dış hattını her turda iş genişliği kadar içeri kaydırır.
+// Dışbükey (girintisiz) tarlalar için; halka çökünce durur, ortada kalan yer düz geçişle bitirilir.
+function spiralPasses(P,w){
+  let R=hull(P);
+  // neredeyse düz devam eden köşeleri at (kaydırınca uzağa kaçmasın)
+  for(let ch=true;ch&&R.length>3;){ch=false;for(let i=0;i<R.length;i++){const a=R[(i+R.length-1)%R.length],b=R[i],c=R[(i+1)%R.length];
+    const u1={x:b.x-a.x,y:b.y-a.y},u2={x:c.x-b.x,y:c.y-b.y},cs=dot(u1,u2)/(Math.hypot(u1.x,u1.y)*Math.hypot(u2.x,u2.y)||1);
+    if(cs>Math.cos(6*Math.PI/180)){R.splice(i,1);ch=true;break}}}
+  const sg=polyArea(R)>0?1:-1,out=[];
+  for(let k=0;k<500;k++){
+    const o=(k+.5)*w,L=[];
+    for(let i=0;i<R.length;i++){const a=R[i],b=R[(i+1)%R.length],len=Math.hypot(b.x-a.x,b.y-a.y);if(len<1e-6)continue;
+      const d={x:(b.x-a.x)/len,y:(b.y-a.y)/len},nn={x:-d.y*sg,y:d.x*sg};L.push({p:{x:a.x+nn.x*o,y:a.y+nn.y*o},d})}
+    if(L.length<3)break;
+    const V=[];let ok=true;
+    for(let i=0;i<L.length;i++){const A=L[(i+L.length-1)%L.length],B=L[i],den=A.d.x*B.d.y-A.d.y*B.d.x;if(Math.abs(den)<1e-9){ok=false;break}
+      const t=((B.p.x-A.p.x)*B.d.y-(B.p.y-A.p.y)*B.d.x)/den;V.push({x:A.p.x+A.d.x*t,y:A.p.y+A.d.y*t})}
+    if(!ok)break;
+    let bad=false;for(let i=0;i<V.length;i++){const a=V[i],b=V[(i+1)%V.length];if((b.x-a.x)*L[i].d.x+(b.y-a.y)*L[i].d.y<1.5){bad=true;break}}
+    if(bad)break;
+    for(let i=0;i<V.length;i++)out.push({S:V[i],E:V[(i+1)%V.length],land:0,ring:k});
+  }
+  return out;
+}
+// Düz sıralar (mekik veya tavalı), u yönünde
+function stripes(P,u,pat,h,w,landW){
+  const n=P.length,v={x:u.y,y:-u.x};
   let vmin=Infinity,vmax=-Infinity;P.forEach(p=>{const s=dot(p,v);vmin=Math.min(vmin,s);vmax=Math.max(vmax,s)});
-  const w=workWidth(),h=st.cfg.head,V=vmax-vmin,passes=[],pat=pattern();
+  const V=vmax-vmin,passes=[];
   function addPass(s,dir,k){
     const ts=[];
     for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],sa=dot(a,v)-s,sb=dot(b,v)-s;
@@ -487,7 +548,7 @@ function buildPlan(){
   }
   let nL=1,Lw=V;
   if(pat==="tava"){
-    nL=Math.max(1,Math.round(V/Math.max(10,st.cfg.land)));Lw=V/nL;
+    nL=Math.max(1,Math.round(V/Math.max(10,landW)));Lw=V/nL;
     for(let k=0;k<nL;k++){
       const lo=vmin+k*Lw,hi=lo+Lw,c=(lo+hi)/2;
       for(let j=0;j<20000;j++){const l=c-w/2-j*w,r=c+w/2+j*w;let any=false;
@@ -496,9 +557,16 @@ function buildPlan(){
   }else{
     let dir=1;for(let s=vmin+w/2;s<vmax;s+=w){addPass(s,dir,0);dir=-dir}
   }
-  let area=0;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n];area+=a.x*b.y-b.x*a.y}
-  const dist=passes.reduce((s,p)=>s+Math.hypot(p.E.x-p.S.x,p.E.y-p.S.y),0);
-  plan={P,u,v,w,passes,nL,Lw,area:Math.abs(area)/2,dist,pat};
+  return{passes,nL,Lw};
+}
+function planDir(P){const d=st.cfg.dir;return (d==null||d===""||d==="auto"||isNaN(+d))?mainDir(P):dirVec(+d)}
+function buildPlan(){
+  const F=st.field;
+  if(!F.origin||F.corners.length<3){plan=null;return}
+  const P=F.corners.map(c=>toLocal(c.lat,c.lon)),w=workWidth(),pat=pattern();
+  const u=planDir(P),r=pat==="donerek"?{passes:spiralPasses(P,w),nL:1,Lw:0}:stripes(P,u,pat,st.cfg.head,w,st.cfg.land);
+  const passes=r.passes,dist=passes.reduce((s,p)=>s+Math.hypot(p.E.x-p.S.x,p.E.y-p.S.y),0);
+  plan={P,u,v:{x:u.y,y:-u.x},w,passes,nL:r.nL,Lw:r.Lw,area:Math.abs(polyArea(P)),dist,pat};
   if(st.idx>=passes.length)st.idx=Math.max(0,passes.length-1);
 }
 function renderSummary(){
@@ -513,7 +581,14 @@ function renderSummary(){
   if(!plan){add(`Tarla yok: "Tarla" sekmesinden parsel sorgula veya köşeleri ekle.`);return}
   const b=bearing(plan.u.x,plan.u.y);
   add(`Tarla: ${st.field.name||"isimsiz"} · ${fmt(plan.area/1000,1)} dekar`);
-  add(`Sürüş yönü: ${compass(b)} ↔ ${compass((b+180)%360)} (tarlanın uzun kenarına paralel)`);
+  if(work&&work.stats&&work.key===workKey())add(`Bu iş: ${fmt(work.stats.da,2)} da işlendi (%${fmt(work.stats.pct,0)}) · çakışma ${fmt(work.stats.dbl,0)} m² · boşluk ${fmt(work.stats.gap,0)} m² (Defter sekmesi)`);
+  if(plan.pat==="donerek"){
+    const rings=plan.passes.length?plan.passes[plan.passes.length-1].ring+1:0;
+    add(`Çevreden içe dönerek: ${rings} tur · ${plan.passes.length} kenar · ~${fmt(plan.dist/1000,1)} km`);
+    add(`Her köşede aynı yöne dönülür, baş tarla gerekmez. Ortada kalan dar yeri sonda düz geçişlerle bitir.`);
+    add(`Önerilen hız: ${sr[0]}–${sr[1]} km/sa`);return;
+  }
+  add(`Sürüş yönü: ${compass(b)} ↔ ${compass((b+180)%360)}${st.cfg.dir==null||st.cfg.dir==="auto"||st.cfg.dir===""?" (tarlanın uzun kenarına paralel)":" (elle seçildi)"}`);
   if(plan.pat==="tava"){
     add(`${plan.nL} tava × ~${fmt(plan.Lw,0)} m · ${plan.passes.length} pas · ~${fmt(plan.dist/1000,1)} km`);
     add(`Her tava ortadan açılır (sırt), her sıra sonunda SAĞA dönülür. Tavalar arasında karık kalır.`);
@@ -548,7 +623,7 @@ function guide(){
   if(along>len-1&&Math.abs(cross)<4&&st.idx<total-1){st.idx++;save();return guide()}
   const dirTxt=compass(bearing(d.x,d.y)),onLine=along>-6&&along<=len&&Math.abs(cross)<4;
   if(!onLine){
-    if(along>len-1&&st.idx===total-1&&Math.abs(cross)<4){I.textContent="Paslar bitti";S.textContent="Şimdi baş tarlaları etrafından dönerek işle.";setBar(null);stats(`${total}/${total}`,"–","0 m");return}
+    if(along>len-1&&st.idx===total-1&&Math.abs(cross)<4){I.textContent="Paslar bitti";S.textContent=plan.pat==="donerek"?"Ortada kalan dar yeri düz geçişlerle bitir.":"Şimdi baş tarlaları etrafından dönerek işle.";setBar(null);stats(`${total}/${total}`,"–","0 m");return}
     const dx=p.S.x-ip.x,dy=p.S.y-ip.y,dist=Math.hypot(dx,dy);
     I.textContent=st.idx===0?"Başlangıca git":"Pas başına git";
     S.textContent=`${fmt(dist,0)} m ${compass(bearing(dx,dy))} yönünde. Vardığında ${dirTxt} yönüne dön.`;
@@ -559,6 +634,7 @@ function guide(){
   const nxt=plan.passes[st.idx+1];let s=`${dirTxt} yönüne sür.`;
   if(left<20){
     if(!nxt)s="Son sıra bitiyor.";
+    else if(plan.pat==="donerek"){const dn=passGeom(nxt).d,c=d.x*dn.y-d.y*dn.x;s=left<12?`Köşe: ${c<0?"SAĞA":"SOLA"} dön.`:`${dirTxt} yönüne sür, köşe yaklaşıyor.`}
     else if(nxt.land!==p.land)s=`Sıra bitiyor: sonraki tavaya geç (${nxt.land+1}. tava).`;
     else{const turnRight=dot({x:nxt.S.x-p.E.x,y:nxt.S.y-p.E.y},r)>0;s=`Sıra bitiyor: ${turnRight?"SAĞA":"SOLA"} dön.`}
   }
@@ -638,6 +714,9 @@ function draw(){
       }
     });
     if(CP.length>2)ctx.restore();
+    // gerçek iz: çakışmalar kırmızı, boşluklar sarı
+    const ci=covImage();
+    if(ci){ctx.save();ctx.imageSmoothingEnabled=false;ctx.drawImage(ci,X({x:cov.x0}),Y({y:cov.y0+cov.ny*cov.c}),cov.nx*cov.c*sc,cov.ny*cov.c*sc);ctx.restore()}
     const c=plan.passes[st.idx];
     if(c){
       ctx.lineCap="round";
@@ -742,12 +821,12 @@ $("followBtn").onclick=()=>{follow=!follow;$("followBtn").textContent=follow?"Ta
 
 /* ================= HIZ ================= */
 let lastSpd=null,spdAvg=null;
-function showSpeed(kmh){
+function showSpeed(kmh,note){
   spdAvg=spdAvg==null?kmh:spdAvg*0.6+kmh*0.4; // titremesin diye yumuşat
   const v=spdAvg,[a,b]=spdRange(),el=$("speedo");
   $("spdVal").textContent=fmt(v,1);
-  el.className=v<0.8?"":v<a*0.85||v>b*1.15?"bad":v<a||v>b?"warn":"ok";
-  $("spdRec").textContent=v<0.8?`öneri ${a}–${b}`:v>b?"yavaşla":v<a?"hızlanabilirsin":"hız iyi";
+  el.className=note||v<0.8?"":v<a*0.85||v>b*1.15?"bad":v<a||v>b?"warn":"ok";
+  $("spdRec").textContent=note||(v<0.8?`öneri ${a}–${b}`:v>b?"yavaşla":v<a?"hızlanabilirsin":"hız iyi");
 }
 
 /* ================= GPS ================= */
@@ -767,8 +846,13 @@ function onFix(f){
   let hdg=(c.heading!=null&&!isNaN(c.heading)&&c.speed>0.5)?c.heading:null;
   if(hdg==null&&prevPos&&Math.hypot(p.x-prevPos.x,p.y-prevPos.y)>1.5)hdg=bearing(p.x-prevPos.x,p.y-prevPos.y);
   if(!prevPos||Math.hypot(p.x-prevPos.x,p.y-prevPos.y)>1.5)prevPos=p;
-  pos={x:p.x,y:p.y,hdg:hdg??(pos?pos.hdg:0)};tick();
+  pos={x:p.x,y:p.y,hdg:hdg??(pos?pos.hdg:0)};
+  // işlenen yeri kaydet (dururken / yön belli değilken kaydetme)
+  const fdt=lastFixT?(f.timestamp-lastFixT)/1000:0;lastFixT=f.timestamp;
+  covUpdate(pos,fdt,(kmh==null?true:kmh>0.8)&&hdg!=null);covCheck(pos);
+  tick();
 }
+let lastFixT=0;
 function startGps(){
   if(!("geolocation" in navigator)){setGpsPill("GPS yok","bad");return}
   if(watchId!=null)return;
@@ -778,28 +862,94 @@ function startGps(){
 }
 
 /* ================= SİMÜLASYON ================= */
-function simStep(){
-  if(!plan||!plan.passes.length)return;
-  const p=plan.passes[st.idx],{d,r,len}=passGeom(p),b=implBack(),l=st.dist.lat||0;
-  // traktörün izlemesi gereken çizgi: makine çizgisinin yanal kayıklık kadar tersi
-  const S0={x:p.S.x-r.x*l,y:p.S.y-r.y*l};
-  const rel={x:sim.x-S0.x,y:sim.y-S0.y},along=dot(rel,d)-b,cross=dot(rel,r);
-  const on=along>-8&&Math.abs(cross)<4;
-  const t=on?{x:S0.x+d.x*(along+b+7),y:S0.y+d.y*(along+b+7)}:{x:S0.x+d.x*(b-5),y:S0.y+d.y*(b-5)};
-  if(!on&&Math.hypot(t.x-sim.x,t.y-sim.y)<2)sim.h=bearing(d.x,d.y);
-  const want=bearing(t.x-sim.x,t.y-sim.y),diff=((want-sim.h+540)%360)-180;
-  sim.h=(sim.h+Math.max(-14,Math.min(14,diff))+(Math.random()-.5)*2+360)%360;
-  const sp=on?1.6:1.2;sim.x+=Math.sin(sim.h*Math.PI/180)*sp;sim.y+=Math.cos(sim.h*Math.PI/180)*sp;
+// Gerçek zamanlı: ×1'de traktör göstergedeki hızla gider. Direksiyon sınırlı (dönüş yarıçapı),
+// sıra sonunda yavaşlar; yarıçap yetmezse ileri – geri – ileri manevrayla döner.
+const MULTS=[1,3,10];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function simR(){return Math.max(4.5,st.tractor.WB*2.1)}        // en küçük dönüş yarıçapı (m)
+function simV(){const s=spdRange();return (s[0]+s[1])/2/3.6}     // iş hızı (m/s)
+function simTurnV(){return Math.max(1,Math.min(simV()*.6,2.2))}   // dönüş hızı (m/s)
+function simLine(i){const p=plan.passes[i];if(!p)return null;const g=passGeom(p),l=st.dist.lat||0;
+  return{p,d:g.d,r:g.r,len:g.len,S0:{x:p.S.x-g.r.x*l,y:p.S.y-g.r.y*l}}}
+function simPlace(){ // traktörü pasın 12 m gerisine, pas yönünde koy
+  const L=simLine(st.idx),b=implBack();
+  Object.assign(sim,{x:L.S0.x+L.d.x*(b-12),y:L.S0.y+L.d.y*(b-12),h:bearing(L.d.x,L.d.y),v:0,k:0,n:0,idx:st.idx,mode:"pass",segs:null,tries:0});
+}
+function simTurn(){
+  const L=simLine(sim.idx),R=simR(),b=implBack(),hr=sim.h*Math.PI/180,f={x:Math.sin(hr),y:Math.cos(hr)},r={x:Math.cos(hr),y:-Math.sin(hr)};
+  const s=dot({x:L.S0.x-sim.x,y:L.S0.y-sim.y},r),sg=s>=0?1:-1,side=sg>0?"SAĞA":"SOLA",tv=simTurnV(),A=Math.PI*R/2,segs=[];
+  if(dot(L.d,f)>0.3){segs.push({len:Math.PI*R,dir:1,k:sg/R,v:tv,txt:`Dönüş: ${side} kır`})}
+  else{
+    // makine pasın başından önce yere girmesin diye gerekirse biraz daha ileri
+    const yS=dot({x:L.p.S.x-sim.x,y:L.p.S.y-sim.y},f),pre=Math.max(0,yS+1-b),mid=Math.abs(s)-2*R;
+    if(pre>0.3)segs.push({len:pre,dir:1,k:0,v:tv,txt:"Biraz daha ileri git"});
+    segs.push({len:A,dir:1,k:sg/R,v:tv,txt:`Dönüş: ${side} tam kır`});
+    if(mid>0.2)segs.push({len:mid,dir:1,k:0,v:tv,txt:"Düz geç"});
+    else if(mid<-0.2)segs.push({len:-mid,dir:-1,k:0,v:0.9,txt:"Geri geri gel (direksiyon düz)"});
+    segs.push({len:A,dir:1,k:sg/R,v:tv,txt:`Pasa gir: ${side} kır`});
+  }
+  segs.forEach((g,i)=>{g.done=0;g.stop=!!segs[i+1]&&segs[i+1].dir!==g.dir});
+  sim.segs=segs;sim.mode="turn";
+}
+function simPhys(dt){
+  const R=simR();let vt=0,kt=sim.k,rate=(2/R)/1.2;
+  if(sim.mode==="pass"){
+    const L=simLine(sim.idx),b=implBack(),along=dot({x:sim.x-L.S0.x,y:sim.y-L.S0.y},L.d);
+    const Ld=Math.max(5,st.tractor.WB*1.6+Math.abs(sim.v)*1.5),t={x:L.S0.x+L.d.x*(along+Ld),y:L.S0.y+L.d.y*(along+Ld)};
+    const a=(((bearing(t.x-sim.x,t.y-sim.y)-sim.h)+540)%360-180)*Math.PI/180;
+    sim.n=clamp(sim.n*.995+(Math.random()-.5)*.0005,-.01,.01); // elde sürüşteki küçük titreme
+    kt=2*Math.sin(a)/Ld+sim.n;
+    const left=L.len-(along-b),last=sim.idx>=plan.passes.length-1,end=last?0:simTurnV();
+    vt=end+(simV()-end)*clamp(left/12,0,1);
+    if(last&&left<=0){vt=0;if(Math.abs(sim.v)<.05)sim.mode="done"}
+  }else if(sim.mode==="turn"){
+    const g=sim.segs[0];kt=g.k;rate*=3;let v=g.v;
+    if(g.stop)v=Math.min(v,Math.sqrt(2*.6*Math.max(0,g.len-g.done))+.1);
+    vt=g.dir*v;
+  }
+  const acc=(Math.abs(vt)<Math.abs(sim.v)||Math.sign(vt)!==Math.sign(sim.v))?1.0:0.6;
+  sim.v+=clamp(vt-sim.v,-acc*dt,acc*dt);
+  sim.k+=clamp(clamp(kt,-1/R,1/R)-sim.k,-rate*dt,rate*dt);
+  const ds=sim.v*dt,h=sim.h*Math.PI/180;
+  sim.x+=Math.sin(h)*ds;sim.y+=Math.cos(h)*ds;sim.h=(sim.h+ds*sim.k*180/Math.PI+360)%360;
+  if(sim.mode==="turn"){
+    const g=sim.segs[0];if(Math.sign(sim.v)===g.dir)g.done+=Math.abs(ds);
+    if(g.done>=g.len){sim.segs.shift();
+      if(!sim.segs.length){
+        const L=simLine(sim.idx),hr=sim.h*Math.PI/180,f={x:Math.sin(hr),y:Math.cos(hr)},cr=dot({x:sim.x-L.S0.x,y:sim.y-L.S0.y},L.r);
+        if(dot(f,L.d)>0.8&&Math.abs(cr)<3)sim.mode="pass";
+        else if(++sim.tries<3)simTurn();else simPlace();
+      }}
+  }
+}
+function simLoop(t){
+  if(!sim)return;
+  if(!plan||!plan.passes.length){toggleSim();return}
+  const dt=Math.min(.1,(t-(sim.last||t))/1000);sim.last=t;
+  if(sim.idx!==st.idx){
+    if(sim.mode==="pass"&&st.idx===sim.idx+1){sim.idx=st.idx;sim.tries=0;if(plan.pat!=="donerek")simTurn()} // pas bitti: dönüş (dönerekte köşeyi direksiyonla alır)
+    else simPlace(); // elle pas değiştirildi
+  }
+  let rem=dt*sim.mult;while(rem>1e-6){const s=Math.min(.04,rem);simPhys(s);rem-=s}
   pos={x:sim.x,y:sim.y,hdg:sim.h};
-  // simülasyon hızlandırılmış oynar; göstergede gerçekçi hız göster
-  const sr=spdRange();showSpeed(on?(sr[0]+sr[1])/2+(Math.random()-.5)*1.5:Math.max(2,sr[0]*.6));tick();
+  covUpdate(pos,dt*sim.mult,sim.v>0.1&&sim.mode==="pass");
+  if(!use3()&&t-(sim.dr||0)>33){sim.dr=t;draw()}
+  if(t-(sim.ui||0)>150){sim.ui=t;
+    guide();covCheck(pos);if(use3())draw();
+    const g=sim.mode==="turn"&&sim.segs[0];
+    showSpeed(Math.abs(sim.v)*3.6,g?(g.dir<0?"geri":"dönüş"):null);
+    if(g){$("instr").textContent=g.txt;$("sub").textContent=`${st.idx+1}. pasa dönülüyor · dönüş yarıçapı ~${fmt(simR(),1)} m`}
+  }
+  sim.raf=requestAnimationFrame(simLoop);
 }
 function toggleSim(){
-  if(sim){clearInterval(sim.t);sim=null;$("simBtn").textContent="Simülasyon";pos=null;spdAvg=null;$("spdVal").textContent="–";$("speedo").className="";renderSummary();tick();return}
-  if(!plan){$("sub").textContent="Önce tarla tanımla.";return}
-  const p=plan.passes[st.idx];sim={x:p.S.x-25*plan.v.x,y:p.S.y-25*plan.v.y,h:0};
-  sim.t=setInterval(simStep,150);$("simBtn").textContent="Simülasyonu durdur";
+  if(sim){cancelAnimationFrame(sim.raf);sim=null;covEnd();$("simBtn").textContent="Simülasyon";$("simMult").hidden=true;pos=null;spdAvg=null;$("spdVal").textContent="–";$("speedo").className="";renderSummary();tick();return}
+  if(!plan||!plan.passes.length){$("sub").textContent="Önce tarla tanımla.";return}
+  sim={mult:1};simPlace();spdAvg=null;
+  $("simMult").hidden=false;$("simMult").textContent="Hız ×1";$("simBtn").textContent="Simülasyonu durdur";
+  sim.raf=requestAnimationFrame(simLoop);
 }
+$("simMult").onclick=()=>{if(!sim)return;sim.mult=MULTS[(MULTS.indexOf(sim.mult)+1)%MULTS.length];$("simMult").textContent="Hız ×"+sim.mult};
 
 /* ================= TARLA KAYNAKLARI ================= */
 function setField(ring,name,source){
@@ -900,7 +1050,7 @@ function renderFields(){
     const g=document.createElement("button");g.className="grow";g.style.cssText="border:0;background:none;padding:0;box-shadow:none";
     g.innerHTML=`<b>${esc(f.name)}</b><small>${fmt(f.da||0,1)} dekar · ${esc(f.source||"")}${f.idx?` · ${f.idx}. pasta kaldın`:""} · ${new Date(f.at).toLocaleDateString("tr-TR")}</small>`;
     g.onclick=()=>{st.field={corners:f.corners.slice(),origin:f.origin,name:f.name,source:f.source,id:f.id};if(f.cfg)Object.assign(st.cfg,f.cfg);
-      st.sample=false;st.idx=f.idx||0;prevPos=null;["cHead","cLand","cPattern"].forEach(id=>$(id).value=st.cfg[{cHead:"head",cLand:"land",cPattern:"pattern"}[id]]);
+      st.sample=false;st.idx=f.idx||0;prevPos=null;fillCfg();
       rebuild();renderFields();$("fsMsg").textContent=`"${f.name}" yüklendi.`};
     const d=document.createElement("button");d.className="del";d.textContent="Sil";
     d.onclick=()=>{if(confirm(`"${f.name}" silinsin mi?`)){lib.fields.splice(k,1);libSave();renderFields()}};
@@ -929,10 +1079,53 @@ function recommend(){
   const len=b-a,wid=d-c;
   const isTava=I.isPlow&&!/döner|çift/i.test(I.n)||/diskli pulluk/i.test(I.n);
   let land=null;if(isTava){const n=Math.max(1,Math.round(wid/40));land=Math.round(wid/n)}
-  const turns=plan.passes.length,hours=plan.dist/1000/v+turns*0.6/60+(head>0?(2*(len+wid)*Math.ceil(head/w))/1000/v:0);
+  const turns=plan.passes.length,hours=estTime(plan.passes,plan.pat,P,w,plan.pat==="donerek"?0:st.cfg.head).sec/3600;
   const cap=w*v*0.75; // dekar/saat (alan verimi %75)
   return{w,sp,v,head,land,isTava,len,wid,hours,cap,turns,da:plan.area/1000};
 }
+// Bir sürüş planının süresi: iş yolu + sıra sonu dönüşleri (+ ileri-geri manevralar) + baş tarla turları
+function estTime(passes,pat,P,w,h){
+  const v=simV(),R=simR();let t=0,dist=0,turns=0,ktur=0,short=0;
+  passes.forEach((p,i)=>{const L=Math.hypot(p.E.x-p.S.x,p.E.y-p.S.y);dist+=L;if(L<25)short++;
+    const q=passes[i+1];if(!q)return;turns++;
+    if(pat==="donerek"){t+=6;return}
+    const g=Math.hypot(q.S.x-p.E.x,q.S.y-p.E.y);if(g<2*R){t+=45;ktur++}else t+=22+g/simTurnV()});
+  t+=dist/v;
+  let per=0;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];per+=Math.hypot(b.x-a.x,b.y-a.y)}
+  if(pat!=="donerek"&&h>0)t+=Math.ceil(h/w)*per/v;
+  return{sec:t,dist,turns,ktur,short};
+}
+// Tarla şekli: dikdörtgensellik (alan / en küçük dikdörtgen), girintisizlik (alan / dış zarf)
+function shapeInfo(){
+  const P=plan.P,H=hull(P),ar=Math.abs(polyArea(P)),u=mainDir(P),v={x:u.y,y:-u.x};let a=1e9,b=-1e9,c=1e9,d=-1e9;
+  P.forEach(p=>{const s=dot(p,u),t=dot(p,v);a=Math.min(a,s);b=Math.max(b,s);c=Math.min(c,t);d=Math.max(d,t)});
+  const rect=ar/((b-a)*(d-c)),conv=ar/Math.abs(polyArea(H)),asp=(b-a)/Math.max(1,d-c);
+  const txt=rect>0.9?"dikdörtgene yakın":rect>0.7?(conv>0.95?"yamuk / eğik kenarlı":"girintili"):(conv>0.95?"üçgene yakın":"düzensiz");
+  return{rect,conv,asp,txt};
+}
+function roundOk(){return !st.imp.isPlow&&/diskaro|kültivatör|tırmık|merdane|tapan|biçme|rotovatör|çizel/i.test(st.imp.n)}
+// Bu tarla için desen seçenekleri: dış zarfın uzun kenarlarına paralel mekik / tavalı, uygunsa dönerek
+function patternOptions(r){
+  const P=plan.P,w=plan.w,H=hull(P),dirs=[];
+  const addDir=u=>{const a=bearing(u.x,u.y)%180;if(!dirs.some(x=>{const df=Math.abs(x-a)%180;return Math.min(df,180-df)<6}))dirs.push(a)};
+  addDir(mainDir(P));
+  H.map((a,i)=>{const b=H[(i+1)%H.length];return{L:Math.hypot(b.x-a.x,b.y-a.y),u:{x:b.x-a.x,y:b.y-a.y}}}).sort((x,y)=>y.L-x.L).slice(0,5).forEach(e=>addDir(e.u));
+  const fs=window.V3&&window.V3.fieldSlope,opts=[],pat=r.isTava?"tava":"mekik";
+  for(const a of dirs){
+    const s=stripes(P,dirVec(a),pat,r.head,w,r.land||40);if(!s.passes.length)continue;
+    const e=estTime(s.passes,pat,P,w,r.head);let sl=0;
+    if(fs&&fs.pct>=3){const ang=(a-fs.down)*Math.PI/180;sl=Math.abs(Math.cos(ang))*fs.pct}
+    opts.push({pat,dir:a,...e,sl,score:e.sec*(1+sl/25)});
+  }
+  const sh=shapeInfo();
+  if(roundOk()&&sh.conv>0.9){const ps=spiralPasses(P,w);if(ps.length){const e=estTime(ps,"donerek",P,w,0);opts.push({pat:"donerek",dir:null,...e,sl:0,score:e.sec})}}
+  opts.sort((x,y)=>x.score-y.score);return opts.slice(0,4);
+}
+function fillCfg(){$("cHead").value=st.cfg.head;$("cLand").value=st.cfg.land;$("cPattern").value=st.cfg.pattern;
+  const d=st.cfg.dir;$("cDir").value=(d==null||d==="auto"||d==="")?"":Math.round(+d)}
+function applyOpt(o,r){st.cfg.pattern=o.pat;st.cfg.dir=o.dir==null?"auto":Math.round(o.dir*10)/10;
+  if(o.pat!=="donerek"){st.cfg.head=+r.head.toFixed(2);if(r.land)st.cfg.land=r.land}
+  fillCfg();st.idx=0;rebuild()}
 // Arazi eğimine göre tavsiye: eğimli tarlada eğime dik (kontur) sürmek erozyonu ve devrilme riskini azaltır.
 function slopeAdvice(drive){
   const fs=window.V3&&window.V3.fieldSlope;
@@ -947,22 +1140,35 @@ function slopeAdvice(drive){
 function renderAdvice(){
   const box=$("advice"),r=recommend();
   if(!r){box.innerHTML=`<h2>Sürüş önerisi</h2><div class="note">Tarla yüklenince bu tarla için en uygun sürüş şeklini ve hızı burada önereceğim.</div>`;return}
-  const b=bearing(plan.u.x,plan.u.y),h=Math.floor(r.hours),mn=Math.round((r.hours-h)*60);
+  const b=bearing(plan.u.x,plan.u.y),h=Math.floor(r.hours),mn=Math.round((r.hours-h)*60),sh=shapeInfo(),opts=patternOptions(r);
+  const dur=s=>{const H=Math.floor(s/3600),M=Math.round(s%3600/60);return H?`${H} sa ${M} dk`:`${M} dk`};
+  const lbl=o=>o.pat==="donerek"?"Çevreden içe, dönerek":`${compass(o.dir)} ↔ ${compass((o.dir+180)%360)} · ${o.pat==="tava"?"tavalı":"mekik"}`;
+  const isCur=o=>o.pat===plan.pat&&(o.pat==="donerek"||(()=>{const df=Math.abs(o.dir-b%180)%180;return Math.min(df,180-df)<3})());
+  let shapeTxt=`Tarlan ${sh.txt} (${st.field.corners.length} köşe). `;
+  shapeTxt+=sh.rect>0.9?"Uzun kenara paralel sürmek en az dönüşü verir.":"Şekil tam dikdörtgen olmadığı için bazı sıralar kısa kalır; aşağıda kısa sıra sayısı en az olan seçenekleri sıraladım.";
+  if(roundOk()&&sh.asp<1.5&&sh.conv>0.9)shapeTxt+=" Kareye yakın olduğu için dönerek sürmek de iyi bir seçenek: sıra sonunda durup dönmezsin.";
+  else if(roundOk()&&sh.conv<=0.9)shapeTxt+=" Girintili olduğu için dönerek sürme önerilmez.";
   box.innerHTML=`<h2>Bu tarla için öneri</h2><div class="adv">
-    <i>🧭</i><div><b>Yön: ${compass(b)} ↔ ${compass((b+180)%360)}</b>Tarlanın uzun kenarı (${fmt(r.len,0)} m) boyunca sür; kısa kenar ${fmt(r.wid,0)} m. Böylece en az dönüş yaparsın (${r.turns} pas).</div>
+    <i>📐</i><div><b>Tarla şekli</b>${shapeTxt}</div>
+    ${plan.pat==="donerek"?`<i>🔄</i><div><b>Çevreden içe, dönerek</b>Dış kenardan başla, her köşede aynı yöne dön; baş tarla gerekmez.</div>`:
+    `<i>🧭</i><div><b>Yön: ${compass(b)} ↔ ${compass((b+180)%360)}</b>Tarlanın uzun yönü ${fmt(r.len,0)} m, kısa yönü ${fmt(r.wid,0)} m. ${r.turns} pas.</div>
     <i>${r.isTava?"⛰️":"↔️"}</i><div><b>${r.isTava?`Tavalı sürüş, ${r.land} m'lik tavalar`:"Mekik sürüş (gidip gel)"}</b>${r.isTava?"Sabit kulaklı pullukta her tavayı ortasından aç, sıra sonunda sağa dön. Böylece ortada sırt, kenarda karık kalır ve tarla düz kalır.":"Kenardan başla, her sıra sonunda bir pas yana geçip geri dön."}</div>
-    <i>🔁</i><div><b>Baş tarla: ${fmt(r.head,1)} m</b>Traktör ve makinenin rahat dönmesi için. İş genişliğinin tam katı (${fmt(r.head/r.w,0)} tur) seçildi, sonunda tarlanın etrafında dönerek bitirirsin.</div>
+    <i>🔁</i><div><b>Baş tarla: ${fmt(r.head,1)} m</b>Traktör ve makinenin rahat dönmesi için. İş genişliğinin tam katı (${fmt(r.head/r.w,0)} tur) seçildi, sonunda tarlanın etrafında dönerek bitirirsin.</div>`}
     <i>⏱️</i><div><b>Hız: ${r.sp[0]}–${r.sp[1]} km/sa</b>${esc(st.imp.n)} için uygun aralık. Daha hızlı gidersen iş kalitesi düşer, yakıt artar; ağır toprakta alt sınıra yakın git.</div>
     ${slopeAdvice(b)}
-    <i>🌾</i><div><b>Tahmini süre: ${h} sa ${mn} dk</b>${fmt(r.da,1)} dekar · saatte yaklaşık ${fmt(r.cap,1)} dekar işlenir (dönüşler dahil).</div>
-  </div><div class="row"><button id="advApply" class="main">Önerileri uygula</button></div>`;
-  $("advApply").onclick=()=>{st.cfg.head=+r.head.toFixed(2);st.cfg.pattern=r.isTava?"tava":"mekik";if(r.land)st.cfg.land=r.land;
-    ["cHead","cLand","cPattern"].forEach(id=>$(id).value=st.cfg[{cHead:"head",cLand:"land",cPattern:"pattern"}[id]]);st.idx=0;rebuild();
-    $("advApply").textContent="Uygulandı ✓"};
+    <i>🌾</i><div><b>Tahmini süre: ${h} sa ${mn} dk</b>${fmt(r.da,1)} dekar · dönüşler ve baş tarla dahil · tahmini yakıt ${fmt(r.da*yakOf(st.imp.n),0)} L.</div>
+  </div>
+  <h2 style="margin-top:14px">İşleme deseni seçenekleri</h2>
+  <div class="note">Bu tarlanın şekline göre hesapladım, en hızlısı en üstte.${window.V3&&window.V3.fieldSlope&&window.V3.fieldSlope.pct>=3?" Eğim boyunca giden seçeneklere erozyon payı eklendi.":""}</div>
+  <div class="list" style="max-height:none">${opts.map((o,i)=>`<div class="item${isCur(o)?" sel":""}"><div class="grow"><b>${esc(lbl(o))}${i===0?' <span class="tag ok">en iyi</span>':""}</b><small>${dur(o.sec)} · ${o.turns} dönüş${o.ktur?` (${o.ktur} ileri-geri)`:""} · ${o.short} kısa sıra${o.sl>=1?` · eğim boyunca %${fmt(o.sl,1)}`:""}</small></div><button class="del" data-opt="${i}"${isCur(o)?" disabled":""}>${isCur(o)?"Seçili":"Uygula"}</button></div>`).join("")}</div>
+  <div class="row"><button id="advApply" class="main">En iyisini uygula</button></div>`;
+  box.querySelectorAll("[data-opt]").forEach(bt=>bt.onclick=()=>applyOpt(opts[+bt.dataset.opt],r));
+  $("advApply").onclick=()=>{if(opts[0])applyOpt(opts[0],r);$("advApply").textContent="Uygulandı ✓"};
 }
 
 ["cHead","cLand","cPattern"].forEach(id=>{const k={cHead:"head",cLand:"land",cPattern:"pattern"}[id],el=$(id);el.value=st.cfg[k];
   el.addEventListener("input",()=>{const v=k==="pattern"?el.value:parseFloat(el.value);if(k==="pattern"||(!isNaN(v)&&v>=0)){st.cfg[k]=v;rebuild()}})});
+$("cDir").addEventListener("change",()=>{const t=$("cDir").value.trim(),v=parseFloat(t.replace(",","."));st.cfg.dir=t===""||isNaN(v)?"auto":((v%180)+180)%180;st.idx=0;rebuild()});
 
 /* ================= TRAKTÖR ================= */
 function renderTractors(){
@@ -1116,10 +1322,188 @@ function renderIlan(){
   $("ilanLinks").innerHTML=L.map(([t,s,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}<small>${esc(s)}</small></a>`).join("");
 }
 
+/* ================= KAPLAMA: boşluk / çakışma ================= */
+// Makine tarlada, pas yönünde ilerlerken geçtiği şerit kaydedilir (iz). İzlerden 25 cm'lik ızgara üretilir:
+// iki farklı izin üst üste geldiği yer = çakışma, bitmiş pasların arasında kimsenin geçmediği yer = boşluk.
+const WORK_KEY="tarla-is-v1",LOG_KEY="tarla-defter-v1";
+let work=null,cov=null,covPrev=null,covImg=null,covImgT=0,plMask=null,plKey="";
+try{work=JSON.parse(localStorage.getItem(WORK_KEY)||"null")}catch(e){work=null}
+let defter={log:[],fuel:0};try{const d=JSON.parse(localStorage.getItem(LOG_KEY)||"null");if(d)defter={log:d.log||[],fuel:d.fuel||0}}catch(e){}
+function defterSave(){try{localStorage.setItem(LOG_KEY,JSON.stringify(defter))}catch(e){alert("Telefon hafızası dolu, defter kaydedilemedi.")}}
+function workKey(){const o=st.field.origin;return o?`${o.lat.toFixed(6)},${o.lon.toFixed(6)},${st.field.corners.length}|${st.imp.n}`:""}
+function newWork(){work={id:"w"+Date.now(),key:workKey(),field:st.field.name||"isimsiz",imp:st.imp.n,tractor:st.tractor.n,start:Date.now(),sec:0,dist:0,tracks:[],tid:0,stats:null};cov=null;plMask=null}
+let workSaveT=0;function workSave(force){const n=Date.now();if(!work||(!force&&n-workSaveT<5000))return;workSaveT=n;try{localStorage.setItem(WORK_KEY,JSON.stringify(work))}catch(e){}}
+const TRIM=0.04; // iz kenarından kırpılan pay (m): birkaç cm'lik GPS titremesi çakışma sayılmasın
+function raster(g,a,b,w,fn){
+  let dx=b[0]-a[0],dy=b[1]-a[1];const L=Math.hypot(dx,dy);if(L<1e-4)return;dx/=L;dy/=L;const hw=w/2;
+  const i0=Math.max(0,Math.floor((Math.min(a[0],b[0])-hw-g.x0)/g.c)),i1=Math.min(g.nx-1,Math.floor((Math.max(a[0],b[0])+hw-g.x0)/g.c));
+  const j0=Math.max(0,Math.floor((Math.min(a[1],b[1])-hw-g.y0)/g.c)),j1=Math.min(g.ny-1,Math.floor((Math.max(a[1],b[1])+hw-g.y0)/g.c));
+  for(let j=j0;j<=j1;j++){const y=g.y0+(j+.5)*g.c-a[1];for(let i=i0;i<=i1;i++){const x=g.x0+(i+.5)*g.c-a[0],s=x*dx+y*dy;
+    if(s<0||s>L||Math.abs(x*dy-y*dx)>hw)continue;fn(j*g.nx+i)}}
+}
+function stamp(a,b,w,id){const g=cov;raster(g,a,b,w-2*TRIM,k=>{if(g.last[k]===id)return;g.last[k]=id;if(!g.cnt[k])g.first[k]=id;if(g.cnt[k]<255)g.cnt[k]++});g.dirty=true}
+function covGrid(){
+  if(cov&&work&&cov.key===work.key)return cov;
+  if(!plan||!work||work.key!==workKey())return null;
+  const P=plan.P;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;P.forEach(p=>{x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)});
+  x0-=6;y0-=6;x1+=6;y1+=6;let c=0.25;while((x1-x0)/c*(y1-y0)/c>2.5e6)c*=1.5;
+  const nx=Math.ceil((x1-x0)/c),ny=Math.ceil((y1-y0)/c),N=nx*ny;
+  cov={key:work.key,x0,y0,c,nx,ny,cnt:new Uint8Array(N),first:new Uint16Array(N),last:new Uint16Array(N),ins:new Uint8Array(N),dirty:true};plMask=null;
+  for(let j=0;j<ny;j++){const y=y0+(j+.5)*c,xs=[];
+    for(let i=0,k=P.length-1;i<P.length;k=i++){const a=P[i],b=P[k];if((a.y>y)!==(b.y>y))xs.push(a.x+(y-a.y)*(b.x-a.x)/(b.y-a.y))}
+    xs.sort((a,b)=>a-b);
+    for(let q=0;q+1<xs.length;q+=2){const i0=Math.max(0,Math.ceil((xs[q]-x0)/c-.5)),i1=Math.min(nx-1,Math.floor((xs[q+1]-x0)/c-.5));for(let i=i0;i<=i1;i++)cov.ins[j*nx+i]=1}}
+  work.tracks.forEach(t=>{for(let i=1;i<t.pts.length;i++)if(t.pts[i-1]&&t.pts[i])stamp(t.pts[i-1],t.pts[i],t.w,t.id)});
+  return cov;
+}
+// bitmiş (izi olan) pasların planlanan şeritleri: içinde iz yoksa boşluktur
+function plannedMask(){
+  const g=cov,cur=covPrev?covPrev.idx:-1,ids=[...new Set(work.tracks.map(t=>t.idx))].filter(i=>i!==cur).sort((a,b)=>a-b);
+  const key=g.key+"|"+ids.join(",")+"|"+plan.passes.length+"|"+plan.w+"|"+plan.pat;
+  if(plMask&&plKey===key)return plMask;plKey=key;
+  const m=new Uint8Array(g.nx*g.ny);
+  ids.forEach(i=>{const p=plan.passes[i];if(p)raster(g,[p.S.x,p.S.y],[p.E.x,p.E.y],plan.w-0.3,k=>m[k]=1)});
+  return plMask=m;
+}
+function covStats(){
+  const g=cov,pl=plannedMask();let n1=0,n2=0,gp=0,ins=0;
+  for(let k=0;k<g.cnt.length;k++){if(!g.ins[k])continue;ins++;const c=g.cnt[k];if(c)n1++;if(c>1)n2++;else if(!c&&pl[k])gp++}
+  const a=g.c*g.c,da=(n1*a+work.dist*2*TRIM)/1000;
+  return{da,dbl:n2*a,gap:gp*a,pct:ins?Math.min(100,da*1000/(ins*a)*100):0};
+}
+// her konum güncellemesinde: makine iş yapıyorsa izi uzat
+function covUpdate(p,dt,fwd){
+  if(!plan||!p||!plan.passes.length||!plan.passes[st.idx])return;
+  const cur=plan.passes[st.idx],ip=implPoint(p),{d,r,len}=passGeom(cur),rel={x:ip.x-cur.S.x,y:ip.y-cur.S.y},al=dot(rel,d),cr=dot(rel,r),w=workWidth();
+  const on=fwd&&dot(d,dirVec(p.hdg||0))>0.87&&al>-1&&al<len+1&&Math.abs(cr)<w*1.5+1&&inPoly(ip,plan.P);
+  if(!on||(covPrev&&covPrev.idx!==st.idx))covEnd();
+  if(!on)return;
+  if(!work||work.key!==workKey())newWork();
+  if(!covGrid())return;
+  const pt=[+ip.x.toFixed(2),+ip.y.toFixed(2)];
+  if(!covPrev){let tr=work.tracks[work.tracks.length-1];
+    if(tr&&tr.idx===st.idx)tr.pts.push(null,pt);else{work.tid++;tr={id:work.tid,idx:st.idx,w,pts:[pt]};work.tracks.push(tr)}
+    covPrev={pt,store:pt,idx:st.idx,tr};return}
+  const step=Math.hypot(pt[0]-covPrev.pt[0],pt[1]-covPrev.pt[1]);
+  if(step>15){covEnd();return} // GPS sıçraması
+  stamp(covPrev.pt,pt,covPrev.tr.w,covPrev.tr.id);covPrev.pt=pt;work.dist+=step;if(dt<5)work.sec+=dt;
+  if(Math.hypot(pt[0]-covPrev.store[0],pt[1]-covPrev.store[1])>=1){covPrev.tr.pts.push(pt);covPrev.store=pt}
+  if(Date.now()-(work.stT||0)>3000){work.stT=Date.now();work.stats=covStats()}
+  workSave();
+}
+function covEnd(){if(covPrev){if(covPrev.pt!==covPrev.store)covPrev.tr.pts.push(covPrev.pt);covPrev=null;workSave(true)}$("covHud").hidden=true}
+// Canlı uyarı: yandaki (önceki) izin merkez çizgisine yanal mesafe − yarım genişlikler = boşluk (+) / çakışma (−)
+function covCheck(p){
+  const el=$("covHud");if(!covPrev||!work||!p){el.hidden=true;return}
+  const ip=implPoint(p),hd=dirVec(p.hdg||0),r={x:hd.y,y:-hd.x},w=covPrev.tr.w,me=covPrev.tr.id,near={};
+  for(const t of work.tracks){if(t.id===me)continue;const P=t.pts;
+    for(let i=1;i<P.length;i++){const a=P[i-1],b=P[i];if(!a||!b)continue;
+      const sx=b[0]-a[0],sv=b[1]-a[1],L2=sx*sx+sv*sv;if(L2<1e-4)continue;
+      if(Math.abs((sx*hd.x+sv*hd.y)/Math.sqrt(L2))<0.9)continue;
+      const tt=((ip.x-a[0])*sx+(ip.y-a[1])*sv)/L2;if(tt<0||tt>1)continue;
+      const lat=(a[0]+sx*tt-ip.x)*r.x+(a[1]+sv*tt-ip.y)*r.y,D=Math.abs(lat);if(D>w+3)continue;
+      const s=lat>0?1:-1;if(!near[s]||D<near[s].D)near[s]={D,w:t.w}}}
+  let msg=null,cls="";
+  for(const s of[1,-1]){const n=near[s];if(!n)continue;const g=n.D-(w+n.w)/2,sd=s>0?"sağda":"solda";
+    if(g>0.1&&cls!=="bad"){msg=`⚠ ${fmt(g*100,0)} cm boşluk ${sd} · ${s>0?"SAĞA":"SOLA"} yaklaş`;cls="bad"}
+    else if(g<-0.15&&!msg){msg=`${fmt(-g*100,0)} cm çakışma ${sd} · ${s>0?"SOLA":"SAĞA"} aç`;cls="warn"}}
+  el.hidden=!msg;if(msg){el.textContent=msg;el.className=cls}
+}
+// Sürüş haritası için: sadece çakışma (kırmızı) ve boşluk (sarı)
+function covImage(){
+  if(!work||!work.tracks.length||!plan)return null;if(!covGrid())return null;
+  if(covImg&&(!cov.dirty||Date.now()-covImgT<800))return covImg;
+  covImgT=Date.now();cov.dirty=false;covImg=paintCov(false);return covImg;
+}
+function paintCov(full){
+  const g=cov,pl=plannedMask(),c=document.createElement("canvas");c.width=g.nx;c.height=g.ny;
+  const x=c.getContext("2d"),im=x.createImageData(g.nx,g.ny),D=im.data;
+  const put=(o,r,gg,b,a)=>{D[o]=r;D[o+1]=gg;D[o+2]=b;D[o+3]=a};
+  for(let j=0;j<g.ny;j++){const row=(g.ny-1-j)*g.nx;for(let i=0;i<g.nx;i++){const k=j*g.nx+i,o=(row+i)*4,n=g.cnt[k];
+    if(n>1)put(o,224,64,44,230);
+    else if(!n&&pl[k]&&g.ins[k])put(o,255,211,77,240);
+    else if(full&&n)put(o,122,82,48,255);
+    else if(full&&g.ins[k])put(o,216,197,138,255)}}
+  x.putImageData(im,0,0);return c;
+}
+function drawCovMap(){
+  const cv2=$("covMap"),W=cv2.clientWidth,H=cv2.clientHeight;if(!W||!covGrid())return;
+  const dpr=window.devicePixelRatio||1;cv2.width=W*dpr;cv2.height=H*dpr;const x=cv2.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+  const g=cov,img=paintCov(true),s=Math.min((W-16)/(g.nx*g.c),(H-16)/(g.ny*g.c)),ox=(W-g.nx*g.c*s)/2,oy=(H-g.ny*g.c*s)/2;
+  x.imageSmoothingEnabled=false;x.drawImage(img,ox,oy,g.nx*g.c*s,g.ny*g.c*s);
+  const X=p=>ox+(p.x-g.x0)*s,Y=p=>oy+(g.y0+g.ny*g.c-p.y)*s;
+  x.beginPath();plan.P.forEach((p,i)=>i?x.lineTo(X(p),Y(p)):x.moveTo(X(p),Y(p)));x.closePath();x.strokeStyle="#5a3a1a";x.lineWidth=2;x.stroke();
+}
+
+/* ================= İŞ DEFTERİ ================= */
+function hm(sec){const h=Math.floor(sec/3600),m=Math.round(sec%3600/60);return h?`${h} sa ${m} dk`:`${m} dk`}
+function finishWork(auto){
+  if(!work)return null;covEnd();
+  const same=work.key===workKey();
+  if(same&&plan&&covGrid())work.stats=covStats();
+  const s=work.stats||{da:0,dbl:0,gap:0,pct:0};
+  let e=null;
+  if(s.da>=0.05||work.sec>=60){
+    e={id:work.id,start:work.start,end:Date.now(),field:same?(st.field.name||work.field):work.field,imp:work.imp,tractor:work.tractor,
+      da:s.da,dbl:s.dbl,gap:s.gap,sec:work.sec,km:work.dist/1000,yak:s.da*yakOf(work.imp),auto:!!auto};
+    defter.log.unshift(e);defterSave();
+  }
+  work=null;cov=null;covImg=null;plMask=null;try{localStorage.removeItem(WORK_KEY)}catch(x){}
+  return e;
+}
+function renderLog(){
+  const b=$("wkBody"),has=work&&work.tracks.length&&work.key===workKey();
+  if(has&&covGrid())work.stats=covStats();
+  $("covMap").hidden=$("covLeg").hidden=!has;$("wkFinish").disabled=$("wkReset").disabled=!work;
+  if(!has){b.innerHTML=`<div class="note">${work?`Kayıtta başka bir tarla / makine için yarım iş var. "İşi bitir"e basarsan deftere yazılır.`:`Şu an kayıtta iş yok. Sürüş ekranında GPS'i başlatıp (ya da simülasyonla) pas üzerinde sürmeye başlayınca işlenen yer, süre ve yol kendiliğinden kaydedilir.`}</div>`}
+  else{
+    const s=work.stats||{da:0,dbl:0,gap:0,pct:0},y=s.da*yakOf(work.imp),pr=defter.fuel;
+    b.innerHTML=`<dl class="kv"><dt>Tarla</dt><dd>${esc(st.field.name||work.field)}</dd><dt>Makine</dt><dd>${esc(work.imp)}</dd>
+      <dt>Başladı</dt><dd>${trDate(new Date(work.start).toISOString())}</dd><dt>Çalışma süresi</dt><dd>${hm(work.sec)}</dd>
+      <dt>İşlenen alan</dt><dd>${fmt(s.da,2)} da (tarlanın %${fmt(s.pct,0)})</dd>
+      <dt>Çakışma (çift işlenen)</dt><dd>${fmt(s.dbl,0)} m²</dd><dt>Boşluk (atlanan)</dt><dd>${fmt(s.gap,0)} m²</dd>
+      <dt>Tahmini yakıt</dt><dd>${fmt(y,1)} L${pr?` · ${fmt(y*pr,0)} ₺`:""}</dd></dl>`;
+    requestAnimationFrame(drawCovMap);
+  }
+  // bu yılın özeti
+  const yr=new Date().getFullYear(),L=defter.log.filter(e=>new Date(e.end).getFullYear()===yr),pr=defter.fuel;
+  const tot=L.reduce((a,e)=>({da:a.da+e.da,sec:a.sec+e.sec,yak:a.yak+e.yak}),{da:0,sec:0,yak:0}),byF={};
+  L.forEach(e=>{byF[e.field]=(byF[e.field]||0)+e.da});
+  $("lgSum").innerHTML=L.length?`<div class="stats"><div><b>${fmt(tot.da,1)}</b><span>dekar</span></div><div><b>${fmt(tot.sec/3600,1)}</b><span>saat</span></div><div><b>${fmt(tot.yak,0)}</b><span>litre</span></div></div>`+
+    (pr?`<div class="msg">Tahmini mazot masrafı: <b>${fmt(tot.yak*pr,0)} ₺</b></div>`:"")+
+    `<div class="price">${Object.entries(byF).map(([f,da])=>`<span>${esc(f)}</span><span>${fmt(da,1)} da</span>`).join("")}</div>`:
+    `<div class="note">${yr} yılında henüz deftere yazılmış iş yok.</div>`;
+  $("lgFuel").value=pr||"";
+  // liste
+  const box=$("lgList");box.innerHTML="";
+  if(!defter.log.length)box.innerHTML=`<div class="note">Bitirdiğin işler burada tarih sırasıyla listelenir.</div>`;
+  defter.log.forEach((e,k)=>{
+    const it=document.createElement("div");it.className="item";
+    const g=document.createElement("div");g.className="grow";
+    g.innerHTML=`<b>${new Date(e.end).toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric"})} · ${esc(e.field)}</b><small>${esc(e.imp)} · ${fmt(e.da,2)} da · ${hm(e.sec)} · ${fmt(e.yak,1)} L${pr?` (${fmt(e.yak*pr,0)} ₺)`:""}${e.dbl>=1?` · çakışma ${fmt(e.dbl,0)} m²`:""}${e.gap>=1?` · boşluk ${fmt(e.gap,0)} m²`:""}${e.auto?" · otomatik kapandı":""}</small>`;
+    const d=document.createElement("button");d.className="del";d.textContent="Sil";
+    d.onclick=()=>{if(confirm("Bu kayıt silinsin mi?")){defter.log.splice(k,1);defterSave();renderLog()}};
+    it.append(g,d);box.appendChild(it);
+  });
+}
+$("wkFinish").onclick=()=>{const e=finishWork(false),m=$("wkMsg");m.className="msg";
+  m.textContent=e?`Deftere yazıldı: ${e.field}, ${fmt(e.da,2)} dekar, ${hm(e.sec)}.`:"Kaydedilecek kadar iş yapılmamıştı, kayıt silindi.";renderLog();renderSummary();draw()};
+$("wkReset").onclick=()=>{if(!confirm("Şu anki iş kaydı (işlenen yerler) silinsin mi? Deftere yazılmaz."))return;
+  covEnd();work=null;cov=null;covImg=null;plMask=null;try{localStorage.removeItem(WORK_KEY)}catch(e){}renderLog();renderSummary();draw()};
+$("lgFuel").addEventListener("input",()=>{const v=parseFloat($("lgFuel").value);defter.fuel=v>0?v:0;defterSave();clearTimeout(window._lgT);window._lgT=setTimeout(renderLog,600)});
+$("lgCsv").onclick=()=>{
+  const n=(v,d)=>fmt(v,d).replace(/\./g,""),q=s=>`"${String(s).replace(/"/g,'""')}"`;
+  const rows=[["Tarih","Tarla","Makine","Traktör","Alan (da)","Çakışma (m²)","Boşluk (m²)","Süre (sa)","Yol (km)","Yakıt (L)","Yakıt (₺)"].map(q).join(";")];
+  defter.log.slice().reverse().forEach(e=>rows.push([new Date(e.end).toLocaleDateString("tr-TR"),e.field,e.imp,e.tractor,n(e.da,2),n(e.dbl,0),n(e.gap,0),n(e.sec/3600,2),n(e.km,2),n(e.yak,1),defter.fuel?n(e.yak*defter.fuel,0):""].map(q).join(";")));
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+rows.join("\r\n")],{type:"text/csv;charset=utf-8"}));
+  a.download="tarla-defteri.csv";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+};
+
 /* ================= SEKMELER ================= */
 function showTab(id){
   if(id==="tab-market")renderMarket();
   if(id==="tab-field")renderFields();
+  if(id==="tab-log")setTimeout(renderLog,0);
   document.querySelectorAll(".tab").forEach(s=>s.hidden=s.id!==id);
   document.querySelectorAll("nav button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===id));
   window.scrollTo(0,0);draw();
@@ -1130,7 +1514,10 @@ document.querySelectorAll(".seg").forEach(seg=>seg.querySelectorAll("button").fo
 }));
 
 /* ================= BAŞLAT ================= */
-function rebuild(){buildPlan();save();renderSummary();const tag=$("mapTag");tag.hidden=!st.sample;tag.textContent="Örnek tarla";tick()}
+function rebuild(){
+  // tarla ya da makine değiştiyse yarım kalan işi deftere yaz (kaybolmasın)
+  if(work&&work.key!==workKey()){finishWork(true)}
+  plMask=null;covImg=null;buildPlan();save();renderSummary();const tag=$("mapTag");tag.hidden=!st.sample;tag.textContent="Örnek tarla";tick()}
 function tick(){guide();draw()}
 $("prev").onclick=()=>{if(st.idx>0){st.idx--;save();tick()}};
 $("next").onclick=()=>{if(plan&&st.idx<plan.passes.length-1){st.idx++;save();tick()}};
@@ -1139,7 +1526,7 @@ window.addEventListener("resize",draw);
 try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw)}catch(e){}
 
 load();
-fillTractorForm();renderTractors();fillImplForm();renderImpls();fillDist();
+fillTractorForm();renderTractors();fillImplForm();renderImpls();fillDist();fillCfg();
 if(!st.field.corners.length)loadSample();else rebuild();
 renderMarket();refreshMarket();renderFields();applyView();
 
