@@ -206,6 +206,20 @@ a.wa{flex:1;text-align:center;padding:12px;border-radius:12px;background:#25d366
     <button data-sub="f-parsel" aria-selected="true">Parsel sorgu</button>
     <button data-sub="f-gps">GPS ile köşe</button>
     <button data-sub="f-file">Dosyadan</button>
+    <button data-sub="f-walk">Etrafını gez</button>
+  </div>
+  <div id="f-walk" class="card sub" hidden>
+    <h2>Etrafını gezerek çiz</h2>
+    <div class="note">Parsel sınırı gerçek tarlayla uymuyorsa traktörle tarlanın kenarından bir tur at. Program izini tarla sınırı yapar, köşelerde durman gerekmez. İstersen kullanırsın, parsel sorgu yine yerinde.</div>
+    <div class="grid"><label>Traktörün ortası kenardan kaç m içeride<input id="wEdge" type="number" step="0.1" min="0" max="15"></label></div>
+    <div class="note">Dış tekerlek tam tarla sınırından geçiyorsa traktör genişliğinin yarısını yaz (otomatik dolduruldu). Kenardan 2 m içeriden gidiyorsan buna 2 ekle.</div>
+    <canvas id="walkMap" class="covmap"></canvas>
+    <div class="stats"><div><b id="wDist">0 m</b><span>Gidilen yol</span></div><div><b id="wBack">–</b><span>Başlangıca</span></div><div><b id="wPts">0</b><span>Nokta</span></div></div>
+    <div class="row"><button id="wStart" class="main">Kaydı başlat</button><button id="wPause" hidden>Duraklat</button></div>
+    <div class="row"><button id="wFinish" class="main" hidden>Bitir, tarlayı çiz</button><button id="wCancel" hidden>İptal</button></div>
+    <div id="wMsg" class="msg"></div>
+    <div class="row" id="wUseRow" hidden><button id="wUse" class="main">Bu sınırı tarla olarak kullan</button></div>
+    <div class="row"><button id="wDemo">Deneme: şu anki tarlanın etrafını otomatik gez</button></div>
   </div>
   <div id="f-parsel" class="card sub">
     <h2>Ada / parsel ile bul</h2>
@@ -900,6 +914,8 @@ function onFix(f){
     else{KF.bad=0;kfUpd(KF.ax,z.x,R,0);kfUpd(KF.ay,z.y,R,0)}
   }
   gpsSpd=Math.hypot(KF.ax.v,KF.ay.v);
+  // "Etrafını gez" kaydı: süzgeçten geçmiş konum (Hizala düzeltmesi olmadan)
+  if(walk.on&&!walk.paused&&!weak){const ll=toLatLon(KF.ax.p,KF.ay.p);walkAdd(ll.lat,ll.lon)}
   if(gpsSpd>0.6){gpsHdg=bearing(KF.ax.v,KF.ay.v);
     // pusulayı GPS yönüyle kalibre et (telefon kabinde eğik takılmış olabilir, kabin metali sapma yapar)
     if(pus&&Date.now()-pus.t<2000&&gpsSpd>0.9){const d=angDiff(gpsHdg,pus.h);compOff=compN<5?(compN?compOff+angDiff(d,compOff)/(compN+1):d):(compOff+angDiff(d,compOff)*0.1+360)%360;compN++}}
@@ -1119,6 +1135,115 @@ $("addCorner").onclick=()=>{
 $("undoCorner").onclick=()=>{st.field.corners.pop();rebuild()};
 $("clearField").onclick=()=>{st.field={corners:[],origin:lastFix?{lat:lastFix.lat,lon:lastFix.lon}:null,name:"",source:"gps"};st.sample=false;st.idx=0;prevPos=null;$("gMsg").textContent="Tarla temizlendi.";rebuild()};
 $("sample").onclick=()=>{loadSample();$("gMsg").textContent="Örnek tarla yüklendi. Sürüş sekmesinde simülasyonu deneyebilirsin."};
+
+// --- Etrafını gezerek çiz ---
+// GPS izi (süzgeçten geçmiş) 1 m'de bir kaydedilir; bitince sadeleştirilir (Douglas–Peucker),
+// traktörün kenardan içeride kalan payı kadar dışarı genişletilir ve tarla sınırı olur.
+const WALK_KEY="tarla-gezi-v1";
+let walk={on:false,paused:false,pts:[],dist:0,res:null},walkDemo=null;
+try{const w=JSON.parse(localStorage.getItem(WALK_KEY)||"null");if(w&&Array.isArray(w.pts))walk={on:!!w.on,paused:!!w.paused,pts:w.pts,dist:w.dist||0,res:w.res||null,edge:w.edge}}catch(e){}
+function walkSave(){try{localStorage.setItem(WALK_KEY,JSON.stringify(walk))}catch(e){}}
+const llDist=(a,b)=>Math.hypot((a[0]-b[0])*110540,(a[1]-b[1])*111320*Math.cos(a[0]*Math.PI/180));
+function walkAdd(lat,lon){
+  if(!walk.on||walk.paused)return;
+  const p=[+lat.toFixed(7),+lon.toFixed(7)],l=walk.pts[walk.pts.length-1];
+  if(l){const d=llDist(l,p);if(d<1||d>30)return;walk.dist+=d}
+  walk.pts.push(p);if(walk.pts.length%5===0)walkSave();walkUi();
+}
+function walkRef(){return walk.pts[0]||(walk.res&&[walk.res.ring[0].lat,walk.res.ring[0].lon])||(st.field.origin&&[st.field.origin.lat,st.field.origin.lon])}
+function llXY(ref,lat,lon){return{x:(lon-ref[1])*111320*Math.cos(ref[0]*Math.PI/180),y:(lat-ref[0])*110540}}
+function xyLL(ref,p){return{lat:ref[0]+p.y/110540,lon:ref[1]+p.x/(111320*Math.cos(ref[0]*Math.PI/180))}}
+function dpSimplify(P,tol){
+  if(P.length<3)return P.slice();const keep=new Uint8Array(P.length);keep[0]=keep[P.length-1]=1;const S=[[0,P.length-1]];
+  while(S.length){const[a,b]=S.pop(),A=P[a],B=P[b],dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy);let md=0,mi=-1;
+    for(let i=a+1;i<b;i++){const d=L<1e-6?Math.hypot(P[i].x-A.x,P[i].y-A.y):Math.abs((P[i].x-A.x)*dy-(P[i].y-A.y)*dx)/L;if(d>md){md=d;mi=i}}
+    if(md>tol&&mi>0){keep[mi]=1;S.push([a,mi],[mi,b])}}
+  return P.filter((_,i)=>keep[i]);
+}
+function closedSimplify(P,tol){ // kapalı halka: başlangıç noktası da köşe değilse atılabilsin diye iki kez
+  let Q=dpSimplify(P.concat([P[0]]),tol).slice(0,-1);if(Q.length<4)return Q;
+  const h=Math.floor(Q.length/2);Q=Q.slice(h).concat(Q.slice(0,h));
+  return dpSimplify(Q.concat([Q[0]]),tol).slice(0,-1);
+}
+function offsetPoly(P,o){ // o>0: dışarı genişlet
+  const sg=polyArea(P)>0?1:-1,n=P.length,L=[];
+  for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],len=Math.hypot(b.x-a.x,b.y-a.y)||1e-9,d={x:(b.x-a.x)/len,y:(b.y-a.y)/len},nn={x:d.y*sg,y:-d.x*sg};
+    L.push({p:{x:a.x+nn.x*o,y:a.y+nn.y*o},d,nn})}
+  return L.map((B,i)=>{const A=L[(i+n-1)%n],den=A.d.x*B.d.y-A.d.y*B.d.x,base=P[i];
+    if(Math.abs(den)<0.05)return{x:base.x+(A.nn.x+B.nn.x)/2*o,y:base.y+(A.nn.y+B.nn.y)/2*o};
+    const t=((B.p.x-A.p.x)*B.d.y-(B.p.y-A.p.y)*B.d.x)/den,q={x:A.p.x+A.d.x*t,y:A.p.y+A.d.y*t},m=Math.hypot(q.x-base.x,q.y-base.y),lim=3*Math.abs(o)+0.01;
+    return m>lim?{x:base.x+(q.x-base.x)*lim/m,y:base.y+(q.y-base.y)*lim/m}:q});
+}
+function walkEdge(){const v=parseFloat($("wEdge").value);return isNaN(v)||v<0?st.tractor.W/2:v}
+function walkFinish(){
+  const m=$("wMsg");m.className="msg";
+  if(walk.pts.length<10||walk.dist<40){m.className="msg err";m.textContent="Daha çok az yol gidildi. Tarlanın etrafını tam dolaşınca bitir (en az 40 m).";return}
+  const ref=walk.pts[0];let P=walk.pts.map(p=>llXY(ref,p[0],p[1]));
+  const gap=Math.hypot(P[P.length-1].x-P[0].x,P[P.length-1].y-P[0].y);
+  P=closedSimplify(P,0.8);
+  if(P.length<3||Math.abs(polyArea(P))<300){m.className="msg err";m.textContent="İzden tarla çıkmadı (alan çok küçük). Tarlanın etrafını tam bir tur dolaştığından emin ol.";return}
+  const e=walkEdge();if(e>0)P=offsetPoly(P,e);
+  const ring=P.map(p=>xyLL(ref,p)),area=Math.abs(polyArea(P));let per=0;P.forEach((p,i)=>{const q=P[(i+1)%P.length];per+=Math.hypot(q.x-p.x,q.y-p.y)});
+  walk.res={ring,da:area/1000,per,corners:P.length,gap,edge:e};walk.on=false;walk.paused=false;walkSave();walkUi();
+  m.textContent=`Tarla çizildi: ${P.length} köşe, ${fmt(area/1000,2)} dekar, çevresi ${fmt(per,0)} m.`+(gap>15?` Başlangıç noktasına ${fmt(gap,0)} m uzakta bitirdin, aradaki kısım düz çizgiyle kapatıldı.`:"")+(e>0?` Sınır, traktörün ${fmt(e,1)} m'lik payı kadar dışarı alındı.`:"");
+}
+let walkDrawT=0;
+function walkUi(){
+  const on=walk.on;
+  $("wStart").hidden=on;$("wStart").textContent=walk.pts.length&&!walk.res?"Yeniden başlat":"Kaydı başlat";
+  $("wPause").hidden=!on;$("wPause").textContent=walk.paused?"Devam et":"Duraklat";
+  $("wFinish").hidden=$("wCancel").hidden=!on;$("wUseRow").hidden=!walk.res||on;$("wDemo").disabled=!!walkDemo||on;
+  const n=walk.pts.length,l=walk.pts[n-1],back=n>1?llDist(l,walk.pts[0]):null;
+  $("wDist").textContent=fmt(walk.dist,0)+" m";$("wPts").textContent=n;$("wBack").textContent=back==null?"–":fmt(back,0)+" m";
+  if(on&&!walkDemo){const m=$("wMsg");m.className="msg";
+    m.textContent=walk.paused?"Duraklatıldı. Kaldığın yere dönüp 'Devam et'e bas.":!n?"GPS konumu bekleniyor… (GPS sağ üstte yeşile dönsün)":(walk.dist>60&&back<10?"Başlangıca döndün. 'Bitir, tarlayı çiz'e bas.":"Kaydediliyor. Tarlanın kenarından sürmeye devam et.")}
+  const t=Date.now();if(t-walkDrawT>400||!on){walkDrawT=t;drawWalk()}
+}
+function drawWalk(){
+  const c=$("walkMap"),W=c.clientWidth,H=c.clientHeight;if(!W||!H)return;
+  const dpr=window.devicePixelRatio||1;c.width=W*dpr;c.height=H*dpr;const x=c.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+  const ref=walkRef();if(!ref){x.fillStyle=css("--muted");x.font="14px "+css("--body");x.fillText("Kayıt başlayınca izin burada çizilir",12,24);return}
+  const path=walk.pts.map(p=>llXY(ref,p[0],p[1])),res=walk.res?walk.res.ring.map(p=>llXY(ref,p.lat,p.lon)):[],cur=st.field.corners.map(p=>llXY(ref,p.lat,p.lon));
+  const all=path.concat(res,cur);if(!all.length)return;
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;all.forEach(p=>{x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y)});
+  const s=Math.min((W-24)/Math.max(10,x1-x0),(H-24)/Math.max(10,y1-y0)),X=p=>W/2+(p.x-(x0+x1)/2)*s,Y=p=>H/2-(p.y-(y0+y1)/2)*s;
+  const poly=(P,close)=>{x.beginPath();P.forEach((p,i)=>i?x.lineTo(X(p),Y(p)):x.moveTo(X(p),Y(p)));if(close)x.closePath()};
+  if(cur.length>2){poly(cur,true);x.setLineDash([5,5]);x.strokeStyle="rgba(120,120,120,.8)";x.lineWidth=1.5;x.stroke();x.setLineDash([])}
+  if(res.length>2){poly(res,true);x.fillStyle="rgba(205,184,120,.55)";x.fill();x.strokeStyle="#c0561a";x.lineWidth=2.5;x.stroke();
+    res.forEach(p=>{x.fillStyle="#c0561a";x.beginPath();x.arc(X(p),Y(p),3.5,0,7);x.fill()})}
+  if(path.length>1){poly(path,false);x.strokeStyle=res.length?"rgba(30,90,200,.45)":"#1e5ac8";x.lineWidth=2;x.stroke()}
+  if(path.length){x.fillStyle="#2e9b3a";x.beginPath();x.arc(X(path[0]),Y(path[0]),6,0,7);x.fill();
+    const l=path[path.length-1];x.fillStyle="#e0621a";x.strokeStyle="#fff";x.lineWidth=2;x.beginPath();x.arc(X(l),Y(l),6,0,7);x.fill();x.stroke()}
+  x.font="12px "+css("--body");x.fillStyle=css("--muted");x.fillText(cur.length>2?"kesikli: şu anki tarla · yeşil: başlangıç":"yeşil: başlangıç",10,H-10);
+}
+$("wStart").onclick=()=>{
+  if(walk.pts.length&&!walk.res&&!confirm("Önceki iz silinip yeni kayıt başlasın mı?"))return;
+  walk={on:true,paused:false,pts:[],dist:0,res:null};walkSave();startGps();$("wMsg").textContent="";walkUi();
+};
+$("wPause").onclick=()=>{walk.paused=!walk.paused;walkSave();walkUi()};
+$("wFinish").onclick=walkFinish;
+$("wCancel").onclick=()=>{if(!confirm("Kayıt iptal edilsin mi? İz silinir."))return;walk={on:false,paused:false,pts:[],dist:0,res:null};walkSave();$("wMsg").textContent="Kayıt iptal edildi.";walkUi()};
+$("wUse").onclick=()=>{if(!walk.res)return;const r=walk.res;setField(r.ring,"Gezerek çizilen tarla","gezme");
+  walk={on:false,paused:false,pts:[],dist:0,res:null};walkSave();walkUi();renderFields();
+  $("wMsg").textContent=`Tarla yüklendi (${fmt(r.da,2)} da). Yukarıdaki "Tarlalarım"dan bir ad verip kaydet.`;window.scrollTo(0,0)};
+$("wEdge").addEventListener("input",()=>{walk.edge=walkEdge();walkSave()});
+// Deneme: şu anki tarlanın kenarından, traktör payı kadar içeriden, GPS titremesiyle bir tur
+$("wDemo").onclick=()=>{
+  if(!plan){$("wMsg").textContent="Önce bir tarla yükle (örnek tarla da olur).";return}
+  const e=walkEdge(),In=offsetPoly(plan.P,-e),route=[];
+  for(let i=0;i<=In.length;i++){const a=In[i%In.length],b=In[(i+1)%In.length];if(i===In.length)break;const L=Math.hypot(b.x-a.x,b.y-a.y),n=Math.max(1,Math.round(L/1.5));
+    for(let k=0;k<n;k++)route.push({x:a.x+(b.x-a.x)*k/n,y:a.y+(b.y-a.y)*k/n})}
+  route.push(route[0]);
+  walk={on:true,paused:false,pts:[],dist:0,res:null};let i=0,nz={x:0,y:0};
+  walkDemo=setInterval(()=>{
+    for(let k=0;k<6&&i<route.length;k++,i++){nz={x:nz.x*.9+(Math.random()-.5)*.25,y:nz.y*.9+(Math.random()-.5)*.25};
+      const ll=toLatLon(route[i].x+nz.x,route[i].y+nz.y);walkAdd(ll.lat,ll.lon)}
+    $("wMsg").textContent=`Deneme: traktör tarlanın etrafını dolaşıyor… %${Math.round(i/route.length*100)}`;
+    if(i>=route.length){clearInterval(walkDemo);walkDemo=null;walkFinish()}
+  },40);
+  walkUi();
+};
+document.querySelector('[data-sub="f-walk"]').addEventListener("click",()=>setTimeout(walkUi,0));
 
 // --- Dosyadan ---
 $("fileIn").onchange=async e=>{
@@ -1626,6 +1751,7 @@ try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",draw)}c
 
 load();
 fillTractorForm();renderTractors();fillImplForm();renderImpls();fillDist();fillCfg();alignNote();
+$("wEdge").value=+(walk.edge??st.tractor.W/2).toFixed(2);walkUi();
 if(!st.field.corners.length)loadSample();else rebuild();
 renderMarket();refreshMarket();renderFields();applyView();
 
