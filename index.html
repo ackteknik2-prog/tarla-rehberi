@@ -354,21 +354,21 @@ label.dist input{text-align:right;font:700 1.15rem var(--display)}
     <div class="sketch">
     <svg viewBox="0 0 1180 600" role="img" aria-label="Karakalem çizim: Başak 5120 traktör ve arkasına asılı ilaç makinesi; telefon, arka aks, askı noktası ve ilaçlama bomu arasındaki A, B, C mesafeleri">
       <defs><marker id="arr" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" fill="var(--accent)"/></marker></defs>
-      <image class="pic" href="cizim-5120.webp" x="0" y="33" width="1180" height="488"/>
+      <image class="pic" id="skImg" href="cizim-ilac.webp" x="0" y="0" width="1180" height="540"/>
       <g stroke="var(--accent)" stroke-width="3" stroke-dasharray="9 8" opacity=".85">
-        <path d="M777 214 V566M588 359 V566M433 421 V566M89 470 V566"/>
+        <path d="M777 214 V566M588 359 V566M433 421 V566"/><path id="skWLine" d="M89 470 V566"/>
       </g>
-      <g fill="var(--accent)"><circle cx="588" cy="359" r="7"/><circle cx="433" cy="421" r="7"/><circle cx="89" cy="470" r="7"/></g>
+      <g fill="var(--accent)"><circle cx="588" cy="359" r="7"/><circle cx="433" cy="421" r="7"/><circle id="skWDot" cx="89" cy="470" r="7"/></g>
       <rect x="767" y="184" width="20" height="32" rx="5" fill="var(--accent)" stroke="#fff" stroke-width="3"/>
       <text x="777" y="170" font-size="30" font-weight="700" text-anchor="middle" fill="var(--accent)" stroke="#fffdf6" stroke-width="7" paint-order="stroke">telefon</text>
       <g stroke="var(--accent)" stroke-width="5" marker-start="url(#arr)" marker-end="url(#arr)">
-        <path d="M594 552 H771"/><path d="M439 552 H582"/><path d="M95 552 H427"/>
+        <path d="M594 552 H771"/><path d="M439 552 H582"/><path id="skC" d="M95 552 H427"/>
       </g>
       <g font-size="36" font-weight="700" text-anchor="middle" fill="var(--accent)">
-        <text x="682" y="538">A</text><text x="510" y="538">B</text><text x="262" y="538">C</text>
+        <text x="682" y="538">A</text><text x="510" y="538">B</text><text id="skCL" x="262" y="538">C</text>
       </g>
       <g font-size="24" fill="currentColor" opacity=".75">
-        <text x="588" y="594" text-anchor="middle">arka aks</text><text x="433" y="594" text-anchor="middle">askı noktası</text><text x="20" y="594">iş merkezi (bom)</text>
+        <text x="588" y="594" text-anchor="middle">arka aks</text><text x="433" y="594" text-anchor="middle">askı noktası</text><text id="skWL" x="20" y="594">iş merkezi (bom)</text>
       </g>
     </svg>
     </div>
@@ -662,7 +662,7 @@ function buildPlan(){
 }
 function renderSummary(){
   try{renderAdvice()}catch(e){}
-  const sr=spdRange();$("spdRec").textContent=`öneri ${sr[0]}–${sr[1]}`;$("dTotal").textContent=fmt(implBack(),2)+" m";
+  const sr=spdRange();$("spdRec").textContent=`öneri ${sr[0]}–${sr[1]}`;$("dTotal").textContent=fmt(implBack(),2)+" m";setSketch();
   const box=$("summary");box.innerHTML="";
   const h=document.createElement("h2");h.textContent="Plan";box.appendChild(h);
   const add=t=>{const d=document.createElement("div");d.textContent="• "+t;box.appendChild(d)};
@@ -1508,7 +1508,21 @@ function renderImpls(){
     b.append(g,d);sb.appendChild(b);
   });
 }
-function fillImplForm(){const i=st.imp;$("iName").value=i.n;$("iSpd").value=spdRange().join("-");$("iW").value=+workWidth().toFixed(3);$("iL").value=i.l;$("iBodies").value=i.bodies;$("iInch").value=i.inch;
+// Mesafe sekmesindeki karakalem çizim: seçili makinenin türüne göre
+const SKETCH={
+  pulluk:{x:244.5,y:500,l:"iş merkezi (gövdeler)"},diskaro:{x:250,y:500,l:"iş merkezi (diskler)"},
+  mibzer:{x:275,y:500,l:"iş merkezi (gömücüler)"},kultivator:{x:292,y:500,l:"iş merkezi (ayaklar)"},ilac:{x:89,y:470,l:"iş merkezi (bom)"}};
+function sketchType(n){const t=(n||"").toLocaleLowerCase("tr");
+  if(/pulluk/.test(t))return"pulluk";if(/disk/.test(t))return"diskaro";if(/mibzer|ekim/.test(t))return"mibzer";
+  if(/pülveriz|ilaç|gübre/.test(t))return"ilac";return"kultivator"}
+function setSketch(){
+  const k=sketchType(st.imp.n),s=SKETCH[k];
+  $("skImg").setAttribute("href","cizim-"+k+".webp");
+  $("skWLine").setAttribute("d",`M${s.x} ${s.y} V566`);$("skWDot").setAttribute("cx",s.x);$("skWDot").setAttribute("cy",s.y);
+  $("skC").setAttribute("d",`M${s.x+6} 552 H427`);$("skCL").setAttribute("x",(s.x+433)/2);
+  const wl=$("skWL");wl.textContent=s.l;wl.setAttribute("x",Math.max(20,s.x-140));
+}
+function fillImplForm(){setSketch();const i=st.imp;$("iName").value=i.n;$("iSpd").value=spdRange().join("-");$("iW").value=+workWidth().toFixed(3);$("iL").value=i.l;$("iBodies").value=i.bodies;$("iInch").value=i.inch;
   $("plowBox").hidden=!i.isPlow;$("iW").disabled=!!i.isPlow;$("plowNote").textContent=i.isPlow?`İş genişliği = ${i.bodies} × ${i.inch} inç × 2,54 = ${fmt(workWidth(),2)} m`:""}
 $("iName").addEventListener("input",()=>{st.imp.n=$("iName").value;save();renderSummary()});
 $("iW").addEventListener("input",()=>{const v=parseFloat($("iW").value);if(v>0){st.imp.w=v;rebuild()}});
