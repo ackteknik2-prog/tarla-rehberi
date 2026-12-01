@@ -84,6 +84,11 @@ input,select{font:600 1.05rem var(--body);padding:10px 10px;border:1px solid var
 .tag.est{background:var(--warn);color:#000}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;font-size:.92rem;margin-top:8px}
 .kv dt{color:var(--muted)}.kv dd{margin:0;font-weight:600}
+.adv,.ay{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.adv li{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.adv li i{font-style:normal;font-size:1.3rem;line-height:1.2}
+.adv li b{display:block}.adv li span{color:var(--muted);font-size:.88rem}
+.ay li{position:relative;padding:2px 0 2px 22px}.ay li::before{content:"";position:absolute;left:4px;top:.6em;width:9px;height:9px;border-radius:50%;background:var(--accent)}
 .wx{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;font-size:.92rem;margin-top:8px;align-items:baseline}
 .wx .d{font-weight:600}.wx .t{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
 .wx .s{color:var(--muted);font-size:.82rem;grid-column:1/-1;margin:-2px 0 6px;border-bottom:1px solid var(--line);padding-bottom:6px}
@@ -401,26 +406,23 @@ label.dist input{text-align:right;font:700 1.15rem var(--display)}
 
 <!-- ============ PİYASA ============ -->
 <section id="tab-market" class="tab" hidden>
-  <div class="note" id="mkUpd">Veriler günde bir kez, uygulama açılınca internetten güncellenir.</div>
-  <div class="seg" role="tablist">
-    <button data-sub="mWx" aria-selected="true">Zirai hava</button>
-    <button data-sub="mBor" aria-selected="false">Hububat borsa</button>
-    <button data-sub="m2el" aria-selected="false">2. el fiyat</button>
+  <div class="note" id="mkUpd">İnternet varken birkaç saatte bir, bulunduğun yere göre güncellenir.</div>
+  <div class="card">
+    <h2>Zirai hava</h2>
+    <div class="note" id="wxLoc"></div>
+    <div id="wxBody" class="note">Hava durumu henüz alınmadı. İnternet varken bu sekmeyi açınca gelir.</div>
+    <div class="row"><button id="wxRefresh">Konumumu al, yenile</button></div>
+    <div class="note">Kaynak: Open-Meteo tahmin modeli (hava, toprak sıcaklığı ve nemi).</div>
   </div>
-  <div id="mWx" class="card">
-    <h2>Kaman zirai hava</h2>
-    <div id="wxBody" class="note">Hava durumu henüz alınmadı. İnternet varken uygulamayı açınca gelir.</div>
-    <div class="note">Kaynak: Open-Meteo tahmin modeli, Kaman merkez koordinatı.</div>
+  <div class="card">
+    <h2>Bu hafta tarlada</h2>
+    <div class="note">Önümüzdeki günlerin havasına ve mevsime göre öneriler.</div>
+    <ul class="adv" id="advList"></ul>
   </div>
-  <div id="mBor" class="card" hidden>
-    <h2>Kırşehir Ticaret Borsası</h2>
-    <div id="borBody" class="note">Fiyatlar henüz alınmadı. İnternet varken uygulamayı açınca gelir.</div>
-    <div class="note">Kaynak: kirsehirtb.org.tr ana sayfasındaki günlük fiyat listesi (TL/kg, en düşük – en yüksek). Kesin işlem fiyatı için borsaya danış.</div>
-  </div>
-  <div id="m2el" class="card" hidden>
-    <h2>2. el traktör ve ekipman</h2>
-    <div class="note">İlan siteleri fiyatları otomatik çekmeye izin vermiyor, o yüzden güncel ilanları tek dokunuşla açan bağlantılar koydum. Seçili traktörün ve ekipmanın ilanları en üstte.</div>
-    <div class="links" id="ilanLinks"></div>
+  <div class="card">
+    <h2 id="ayBaslik">Bu ay yapılacak işler</h2>
+    <div class="note">Orta Anadolu (Kırşehir – Kaman) kuru ve sulu tarım takvimi. Tarihler yıla ve yağışa göre birkaç hafta kayabilir.</div>
+    <ul class="ay" id="ayList"></ul>
   </div>
 </section>
 
@@ -453,7 +455,7 @@ label.dist input{text-align:right;font:700 1.15rem var(--display)}
   <button data-tab="tab-tractor"><svg viewBox="0 0 24 24"><circle cx="7" cy="16" r="4"/><circle cx="18.5" cy="17.5" r="2.5"/><path d="M4 12V6h6l2 6h6l2 3M10 6v6"/></svg><b>Traktör</b></button>
   <button data-tab="tab-impl"><svg viewBox="0 0 24 24"><path d="M3 7h18M6 7v6l-2 4M11 7v6l-2 4M16 7v6l-2 4M21 7v6l-2 4"/></svg><b>Ekipman</b></button>
   <button data-tab="tab-dist"><svg viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="8" rx="1.5"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/></svg><b>Mesafe</b></button>
-  <button data-tab="tab-market"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V5M16 20v-7M21 20H3"/><circle cx="18.5" cy="5.5" r="2.5"/></svg><b>Piyasa</b></button>
+  <button data-tab="tab-market"><svg viewBox="0 0 24 24"><path d="M12 21v-9M12 12c0-4 3-6 7-6 0 4-3 6-7 6zM12 15c0-3-2.5-5-6-5 0 3 2.5 5 6 5z"/><circle cx="5.5" cy="5" r="2"/></svg><b>Ziraat</b></button>
   <button data-tab="tab-log"><svg viewBox="0 0 24 24"><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8h6M9 11h4"/></svg><b>Defter</b></button>
 </nav>
 
@@ -1610,93 +1612,150 @@ function fillDist(){const d=st.dist;$("dPhone").value=d.phone;$("dHitch").value=
   $("dMsg").textContent=`Makine iş merkezi telefonun ${fmt(implBack(),2)} m gerisinde.`;save();renderSummary();tick()}));
 $("dAuto").onclick=()=>{st.dist.center=+(st.imp.l/2).toFixed(2);fillDist();$("dMsg").textContent=`C = ${fmt(st.dist.center,2)} m. Makine telefonun ${fmt(implBack(),2)} m gerisinde.`;save();renderSummary();tick()};
 
-/* ================= PİYASA: hava, borsa, 2. el ================= */
-// Her kaynak günde en fazla 1 kez başarılı şekilde indirilir; sonuç telefonda saklanır.
+/* ================= ZİRAAT: bulunduğun yerin zirai havası + mevsim / hava önerileri ================= */
 const MK_KEY="tarla-piyasa-v1";
 let mk={};try{mk=JSON.parse(localStorage.getItem(MK_KEY))||{}}catch(e){mk={}}
 const mkSave=()=>{try{localStorage.setItem(MK_KEY,JSON.stringify(mk))}catch(e){}};
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const trDate=(iso,o)=>new Date(iso).toLocaleString("tr-TR",o||{day:"numeric",month:"long",hour:"2-digit",minute:"2-digit"});
-const WMO={0:"Açık",1:"Az bulutlu",2:"Parçalı bulutlu",3:"Kapalı",45:"Sis",48:"Kırağılı sis",51:"Hafif çisenti",53:"Çisenti",55:"Yoğun çisenti",56:"Donan çisenti",57:"Donan çisenti",61:"Hafif yağmur",63:"Yağmur",65:"Kuvvetli yağmur",66:"Donan yağmur",67:"Donan yağmur",71:"Hafif kar",73:"Kar",75:"Yoğun kar",77:"Kar taneleri",80:"Sağanak",81:"Sağanak",82:"Şiddetli sağanak",85:"Kar sağanağı",86:"Yoğun kar sağanağı",95:"Gök gürültülü",96:"Dolu riski",99:"Dolu riski"};
+const WMO={0:"Açık",1:"Az bulutlu",2:"Parçalı bulutlu",3:"Kapalı",45:"Sis",48:"Kırağılı sis",51:"Hafif çisenti",53:"Çisenti",55:"Yoğun çisenti",56:"Donan çisenti",57:"Donan çisenti",61:"Hafif yağmur",63:"Yağmur",65:"Kuvvetli yağmur",66:"Donan yağmur",67:"Donan yağmur",71:"Hafif kar",73:"Kar",75:"Yoğun kar",77:"Kar taneleri",80:"Sağanak",81:"Sağanak",82:"Şiddetli sağanak",85:"Kar sağanağı",86:"Yoğun kar sağanağı",95:"Gök gürültülü fırtına",96:"Dolulu fırtına",99:"Dolulu fırtına"};
 const KAMAN_LL=[39.3576,33.7242];
 const deg=v=>{const r=Math.round(v);return (r===0?0:r)+"°"};
+const kmBetween=(a,b)=>{const R=6371,t=Math.PI/180,dLa=(b.lat-a.lat)*t,dLo=(b.lon-a.lon)*t;return 2*R*Math.asin(Math.sqrt(Math.sin(dLa/2)**2+Math.cos(a.lat*t)*Math.cos(b.lat*t)*Math.sin(dLo/2)**2))};
 
-async function fetchWx(){
-  const u="https://api.open-meteo.com/v1/forecast?latitude="+KAMAN_LL[0]+"&longitude="+KAMAN_LL[1]+
-    "&current=temperature_2m,relative_humidity_2m,wind_speed_10m,weather_code"+
-    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,et0_fao_evapotranspiration"+
-    "&hourly=soil_temperature_6cm,soil_moisture_3_to_9cm&forecast_days=7&timezone=Europe%2FIstanbul";
+// Konum: GPS açıksa son konum; değilse telefondan bir kerelik konum (izin verildiyse); o da yoksa tarla / Kaman merkezi
+function onePos(){return new Promise(res=>{if(!navigator.geolocation)return res(null);
+  navigator.geolocation.getCurrentPosition(p=>res({lat:p.coords.latitude,lon:p.coords.longitude}),()=>res(null),{enableHighAccuracy:false,timeout:9000,maximumAge:30*60000})})}
+async function wxLocation(ask){
+  if(lastFix)return {lat:lastFix.lat,lon:lastFix.lon,src:"gps"};
+  let ok=ask;
+  if(!ok&&navigator.permissions){try{ok=(await navigator.permissions.query({name:"geolocation"})).state==="granted"}catch(e){}}
+  if(ok){const p=await onePos();if(p)return {...p,src:"tel"}}
+  if(mk.loc&&mk.loc.src!=="varsayılan")return mk.loc;
+  const o=st.field.origin;if(o)return {lat:o.lat,lon:o.lon,src:"tarla"};
+  return {lat:KAMAN_LL[0],lon:KAMAN_LL[1],src:"varsayılan"};
+}
+function locLabel(l){
+  if(!l)return "";
+  const d=kmBetween(l,{lat:KAMAN_LL[0],lon:KAMAN_LL[1]}),c=`${fmt(l.lat,3)}° K, ${fmt(l.lon,3)}° D`;
+  const where=d<3?"Kaman merkez":d<30?`Kaman çevresi (merkeze ${fmt(d,0)} km)`:`Kaman'a ${fmt(d,0)} km`;
+  return l.src==="varsayılan"?"Kaman merkez (konum izni yok)":l.src==="tarla"?`Seçili tarla · ${where}`:`Bulunduğun yer · ${where} · ${c}`;
+}
+async function fetchWx(l){
+  const u="https://api.open-meteo.com/v1/forecast?latitude="+l.lat.toFixed(4)+"&longitude="+l.lon.toFixed(4)+
+    "&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,weather_code,precipitation"+
+    "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,et0_fao_evapotranspiration,sunrise,sunset"+
+    "&hourly=soil_temperature_6cm,soil_moisture_3_to_9cm&past_days=2&forecast_days=7&timezone=Europe%2FIstanbul";
   const r=await fetch(u);if(!r.ok)throw new Error("hava "+r.status);return r.json();
 }
-async function fetchBorsa(){
-  const r=await fetch("https://r.jina.ai/https://www.kirsehirtb.org.tr/",{headers:{"X-Return-Format":"html"}});
-  if(!r.ok)throw new Error("borsa "+r.status);
-  const doc=new DOMParser().parseFromString(await r.text(),"text/html");
-  const rows=[...doc.querySelectorAll(".KayanFiyat")].map(td=>{
-    const g=c=>(td.querySelector("."+c)?.textContent||"").trim();
-    const n=s=>parseFloat(s.replace(",","."));
-    return {ad:g("Ad1"),a:n(g("Deger1")),b:n(g("Deger2"))};
-  }).filter((x,i,arr)=>x.ad&&x.a>0&&x.b>0&&arr.findIndex(y=>y.ad===x.ad)===i);
-  if(!rows.length)throw new Error("borsa fiyat listesi bulunamadı");
-  return rows;
+let wxBusy=false;
+async function refreshMarket(ask){
+  renderMarket();
+  if(!navigator.onLine||wxBusy)return;
+  wxBusy=true;
+  try{
+    const l=await wxLocation(ask);
+    const old=mk.wxAt?Date.now()-new Date(mk.wxAt).getTime():1e12, moved=!mk.loc||kmBetween(mk.loc,l)>5;
+    if(old>3*3600e3||moved||(l.src!==mk.loc?.src&&mk.loc?.src==="varsayılan")){
+      $("mkUpd").textContent="Hava durumu güncelleniyor…";
+      const d=await fetchWx(l);mk.wx=d;mk.loc=l;mk.wxAt=new Date().toISOString();mkSave();
+    }
+  }catch(e){}
+  wxBusy=false;renderMarket();
 }
-async function refreshMarket(){
-  if(!navigator.onLine){renderMarket();return}
-  const day=today(),jobs=[];
-  if(mk.wxDay!==day)jobs.push(fetchWx().then(d=>{mk.wx=d;mk.wxDay=day;mk.wxAt=new Date().toISOString()}).catch(()=>{}));
-  if(mk.borDay!==day)jobs.push(fetchBorsa().then(d=>{mk.bor=d;mk.borDay=day;mk.borAt=new Date().toISOString()}).catch(()=>{}));
-  if(!jobs.length){renderMarket();return}
-  $("mkUpd").textContent="Güncelleniyor…";
-  await Promise.all(jobs);mkSave();renderMarket();
+
+// --- Orta Anadolu (Kırşehir / Kaman) aylık çiftçilik takvimi ---
+const SEASON=m=>m<=1||m===11?"Kış":m<=4?"İlkbahar":m<=7?"Yaz":"Sonbahar";
+const AYLAR=["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+const TAKVIM=[
+ ["Traktör ve ekipmanların kış bakımı: yağ, filtre, akü, antifriz kontrolü.","Pulluk uçları, kazayakları ve diskleri kontrol et, aşınanları değiştir.","Toprak analizi sonucuna göre bu yılın gübre ihtiyacını hesapla, gübre ve tohum fiyatlarını takip et.","Kar örtüsü olmayan, şiddetli donlu günlerde hububatta soğuk zararını kontrol et.","ÇKS ve destek başvuru tarihlerini ilçe tarım müdürlüğünden takip et."],
+ ["Makine bakımını bitir; ilkbahar ekimi için mibzer ve pülverizatörün ayarını kontrol et.","Kar kalkıp toprak tava gelince hububat tarlalarını gez, çıkış ve kardeşlenme durumuna bak.","Üst gübre (amonyum nitrat / üre) alımını yap, ayın sonunda ilk üst gübreye hazır ol.","Su birikintisi yapan tarlalarda drenaj kanallarını aç."],
+ ["Buğday ve arpada 1. üst gübreleme: toprak tava iken, mümkünse yağıştan hemen önce at.","Nohut ve yazlık arpa ekimine hazırlık; nohut tohumunu ilaçla.","Ayın sonunda toprak tava gelince nohut ekimine başlanabilir.","Pülverizatörü kalibre et (meme debisi, basınç), meme ve filtreleri değiştir."],
+ ["Hububatta yabancı ot ilaçlaması: kardeşlenme sonu – sapa kalkma başı, rüzgârsız günde.","Hububatta 2. üst gübreleme (gerekirse).","Nohut ekimini tamamla; şeker pancarı ekimi için toprak sıcaklığı 8 °C'yi geçince ekime başla.","Nadas tarlalarında ilk sürüm (pulluk veya çizel) zamanı.","Ayçiçeği ve mısır için tohum yatağı hazırlığına başla."],
+ ["Toprak sıcaklığı 10–12 °C olunca ayçiçeği ve mısır ekimi.","Nadas tarlasında ikinci işleme (kültivatör) ile ot kontrolü.","Hububatta pas ve diğer hastalıkları, süne ve kımılı gözle; ilçe tarım uyarılarını takip et.","Yağışlı haftalarda nohutta antraknoz belirtilerini kontrol et."],
+ ["Süne nimfleriyle mücadele için ilçe tarım müdürlüğünün ilaçlama uyarılarını takip et.","Ayçiçeği ve mısırda ara çapa ve boğaz doldurma.","Ay sonunda arpa hasadı başlar: biçerdöver, römork ve depo hazırlığı.","Nadas tarlasında yabancı otları yeniden işle."],
+ ["Buğday hasadı; mercimek ve nohut hasadı.","Anızı yakma (yasak ve toprağa zarar); sap balyala veya toprağa karıştır.","Sulu tarlalarda mısır ve pancar sulamasını ET₀ (buharlaşma) değerine göre ayarla.","Hasat sonrası biçerdöver ve römorkları temizle, yangın söndürücüyü hazır tut."],
+ ["Anız bozma ve nadas tarlasında kültivatör / diskaro ile ot temizliği.","Ay sonunda ayçiçeği hasadına hazırlık.","Toprak analizi için numune almanın tam zamanı (hasattan sonra, gübrelemeden önce).","Sonbahar ekimi için tohumluk temin et, tohum ilacını hazırla."],
+ ["Ayçiçeği hasadı; ay sonuna doğru şeker pancarı sökümü başlar.","Hububat ekimi için tohum yatağı hazırlığı: diskaro, merdane.","Taban gübresini (DAP vb.) toprak analizine göre planla.","Mibzeri kalibre et (dekara atılacak tohum miktarı)."],
+ ["Buğday ve arpa ekimi: kuru tarımda yağıştan sonra tava gelince ek.","Kışlık mercimek ekimi.","Şeker pancarı sökümü ve teslimatı.","Ekimde taban gübresini tohumla birlikte ver."],
+ ["Geç kalan hububat ekimlerini ayın ortasına kadar bitir.","Mısır hasadı ve pancar sökümünün sonu.","Yazlık ürün ekilecek tarlalarda sonbahar sürümü.","Makineleri kışa hazırla: antifriz, akü, yağlama; açıkta kalan ekipmanı örtün."],
+ ["Kış bakımı ve onarım; lastik ve akü kontrolü.","İş defterinden bu yılın mazot ve iş saatlerini çıkar, maliyet hesabı yap.","Gelecek yılın ekim nöbetini planla (hububat – nadas – baklagil).","Tohum, gübre ve ilaç fiyatlarını takip et."]
+];
+
+// Haftalık hava + mevsime göre öneri (yalnızca önümüzdeki günlere bakar)
+function wxAdvice(w){
+  const A=[],d=w.daily,h=w.hourly||{},m=new Date().getMonth();
+  const t0=d.time.indexOf(today());const I=t0<0?0:t0;               // geçmiş 2 gün de geliyor
+  const fut=d.time.map((_,i)=>i).filter(i=>i>=I);
+  const dayName=i=>i===I?"bugün":i===I+1?"yarın":new Date(d.time[i]+"T12:00").toLocaleDateString("tr-TR",{weekday:"long"});
+  const past2=[I-2,I-1,I].filter(i=>i>=0).reduce((s,i)=>s+(d.precipitation_sum[i]||0),0);
+  const next3=fut.slice(0,3),next7=fut;
+  const frost=next7.filter(i=>d.temperature_2m_min[i]<=-2);
+  if(frost.length){const i=frost.reduce((a,b)=>d.temperature_2m_min[b]<d.temperature_2m_min[a]?b:a);
+    A.push(["❄",`Don bekleniyor (${dayName(i)} ${deg(d.temperature_2m_min[i])}).`,m>=2&&m<=4?"Çıkış yapmış nohut, pancar ve ayçiçeği zarar görebilir; ekimi ve ilaçlamayı donun ardından yap.":m>=8&&m<=10?"Kışlık hububat için sorun değil; yeni çıkan fideleri izle, sulamayı bu gecelerde yapma.":"Makinelerin soğutma suyunu ve aküsünü kontrol et; sabah erken ağır iş planlama."]);}
+  const wet=next3.find(i=>d.precipitation_sum[i]>=5);
+  if(wet!=null){
+    const msg=m>=1&&m<=3?"Üst gübreyi yağıştan hemen önce atarsan azot toprağa iyi karışır.":m>=8&&m<=10?"Kuru tarımda ekim için iyi haber: yağıştan 2–3 gün sonra toprak tava gelince ekime gir.":m>=5&&m<=7?"Hasat ve balyayı yağıştan önce bitirmeye çalış; ıslak sap küflenir.":"Yağış günü ilaçlama ve gübre atma; sürülecek tarlaya yağıştan sonra tava gelince gir.";
+    A.push(["🌧",`${dayName(wet)[0].toUpperCase()+dayName(wet).slice(1)} ${fmt(d.precipitation_sum[wet],1)} mm yağış bekleniyor.`,msg]);
+  }
+  if(past2>=10)A.push(["🟫",`Son günlerde ${fmt(past2,0)} mm yağış düştü.`,"Toprak ıslak: ağır makineyle girersen sıkışma yapar, 2–3 gün kurumasını bekle."]);
+  const spray=next7.filter(i=>d.wind_speed_10m_max[i]<15&&d.precipitation_probability_max[i]<30&&d.temperature_2m_min[i]>2&&d.temperature_2m_max[i]<30);
+  if(m>=2&&m<=8){
+    if(spray.length)A.push(["🌿",`İlaçlamaya uygun günler: ${spray.slice(0,3).map(dayName).join(", ")}.`,"Rüzgâr 15 km/sa altında, yağış yok. İlaçlamayı sabah erken ya da akşamüstü yap."]);
+    else A.push(["💨","Bu hafta ilaçlama için uygun gün görünmüyor.","Rüzgâr, yağış ya da sıcaklık uygun değil; ilaç sürüklenir veya yıkanır. Tahmini her gün kontrol et."]);
+  }
+  const hot=next7.find(i=>d.temperature_2m_max[i]>=33);
+  if(hot!=null)A.push(["🔥",`${dayName(hot)[0].toUpperCase()+dayName(hot).slice(1)} sıcaklık ${deg(d.temperature_2m_max[hot])}.`,m>=5&&m<=7?"Hasatta anız yangını riski: biçerdöverde yangın söndürücü bulundur, öğlen sıcağında ilaçlama yapma.":"İlaçlamayı ve ağır işi serin saatlere kaydır."]);
+  const gust=next3.find(i=>d.wind_gusts_10m_max[i]>=55);
+  if(gust!=null)A.push(["🌬",`${dayName(gust)[0].toUpperCase()+dayName(gust).slice(1)} kuvvetli rüzgâr (hamle ${fmt(d.wind_gusts_10m_max[gust],0)} km/sa).`,"Gübre serpme ve ilaçlama yapma; balya ve örtüleri bağla."]);
+  const dry=next7.every(i=>(d.precipitation_sum[i]||0)<1),et=next7.reduce((s,i)=>s+(d.et0_fao_evapotranspiration[i]||0),0);
+  if(dry&&m>=4&&m<=8)A.push(["💧",`Bu hafta yağış yok, buharlaşma ~${fmt(et,0)} mm.`,"Sulu tarlalarda (mısır, pancar, fasulye) sulamayı planla; kuru tarımda nem kaybını azaltmak için gereksiz sürümden kaçın."]);
+  // toprak sıcaklığı: öğlen 6 cm (bugün)
+  const k=(h.time||[]).indexOf(today()+"T12:00"),soil=k>=0?h.soil_temperature_6cm[k]:null,sm=k>=0?h.soil_moisture_3_to_9cm[k]:null;
+  if(soil!=null&&m>=3&&m<=4){
+    A.push(soil>=10?["🌱",`Toprak sıcaklığı ${fmt(soil,1)} °C.`,"Ayçiçeği ve mısır ekimi için toprak yeterince ısındı."]:soil>=8?["🌱",`Toprak sıcaklığı ${fmt(soil,1)} °C.`,"Şeker pancarı ekilebilir; ayçiçeği ve mısır için 10 °C'yi bekle."]:["🌡",`Toprak sıcaklığı ${fmt(soil,1)} °C.`,"Yazlık ekim için toprak henüz soğuk; birkaç gün bekle."]);
+  }
+  if(sm!=null&&m>=8&&m<=10&&wet==null)A.push(sm<.15?["🏜",`Toprak nemi düşük (%${fmt(sm*100,0)}).`,"Kuru tarımda ekim için yağışı beklemek çoğu zaman daha iyi; tohum kuru toprakta çimlenmez."]:["✅",`Toprak nemi %${fmt(sm*100,0)}.`,"Tava uygunsa hububat ekimine girilebilir."]);
+  if(!A.length)A.push(["👍","Bu hafta hava tarla işine uygun görünüyor.","Aşağıdaki aylık iş listesinden planını yap."]);
+  return A;
 }
+
 function renderMarket(){
-  const parts=[];
-  if(mk.wxAt)parts.push("Hava: "+trDate(mk.wxAt));
-  if(mk.borAt)parts.push("Borsa: "+trDate(mk.borAt));
-  $("mkUpd").textContent=(parts.length?"Son güncelleme · "+parts.join(" · ")+". ":"")+"Günde bir kez, uygulama açılınca güncellenir.";
-  // --- hava ---
+  const l=mk.loc;
+  $("mkUpd").textContent=(mk.wxAt?"Son güncelleme: "+trDate(mk.wxAt)+". ":"")+"İnternet varken birkaç saatte bir, bulunduğun yere göre güncellenir.";
+  $("wxLoc").textContent=locLabel(l);
+  const m=new Date().getMonth();
+  $("ayBaslik").textContent=`${AYLAR[m]} ayında yapılacak işler · ${SEASON(m)}`;
+  $("ayList").innerHTML=TAKVIM[m].map(x=>`<li>${esc(x)}</li>`).join("");
   const w=mk.wx;
-  if(w&&w.daily){
-    const c=w.current||{},d=w.daily,h=w.hourly||{};
-    const noon=(h.time||[]).findIndex(t=>t.endsWith("T12:00"));
-    const st6=noon>=0?h.soil_temperature_6cm[noon]:null,sm=noon>=0?h.soil_moisture_3_to_9cm[noon]:null;
-    let html=`<div class="row" style="align-items:baseline;justify-content:space-between"><span class="big">${deg(c.temperature_2m)}</span><span>${esc(WMO[c.weather_code]||"")} · nem %${fmt(c.relative_humidity_2m,0)} · rüzgâr ${fmt(c.wind_speed_10m,0)} km/sa</span></div>`;
-    if(st6!=null)html+=`<dl class="kv"><dt>Toprak sıcaklığı (6 cm, öğlen)</dt><dd>${fmt(st6,1)} °C</dd><dt>Toprak nemi (3–9 cm)</dt><dd>%${fmt(sm*100,0)}</dd><dt>Bugün buharlaşma (ET₀)</dt><dd>${fmt(d.et0_fao_evapotranspiration[0],1)} mm</dd></dl>`;
-    html+=`<div class="wx">`;
-    d.time.forEach((t,i)=>{
-      const tags=[];
-      if(d.temperature_2m_min[i]<=0)tags.push("❄ don riski");
-      if(d.wind_speed_10m_max[i]<15&&d.precipitation_probability_max[i]<30)tags.push("ilaçlamaya uygun");
-      else if(d.wind_speed_10m_max[i]>=20)tags.push("ilaçlama yapma, rüzgâr");
-      if(d.precipitation_sum[i]>=5)tags.push("toprak işleme için ıslak olabilir");
-      const day=i===0?"Bugün":new Date(t+"T12:00").toLocaleDateString("tr-TR",{weekday:"long"});
-      html+=`<span class="d">${esc(day)}</span><span>${esc(WMO[d.weather_code[i]]||"")} · yağış %${fmt(d.precipitation_probability_max[i],0)}, ${fmt(d.precipitation_sum[i],1)} mm</span><span class="t">${deg(d.temperature_2m_min[i])} / ${deg(d.temperature_2m_max[i])}</span>`+
-        `<span class="s">rüzgâr en çok ${fmt(d.wind_speed_10m_max[i],0)} km/sa (hamle ${fmt(d.wind_gusts_10m_max[i],0)})${tags.length?" · "+esc(tags.join(" · ")):""}</span>`;
-    });
-    $("wxBody").className="";$("wxBody").innerHTML=html+"</div>";
-  }
-  // --- borsa ---
-  if(mk.bor&&mk.bor.length){
-    $("borBody").className="";
-    // Borsa sayfasındaki hayvan/et/süt fiyatlarının birimi farklı (baş, karkas); sadece bitkisel ürünler gösterilir.
-    $("borBody").innerHTML=`<div class="price">`+mk.bor.filter(x=>!/dana|koyun|kuzu|karkas|\bet\b|süt|keçi|oğlak/i.test(x.ad)).map(x=>{const lo=Math.min(x.a,x.b),hi=Math.max(x.a,x.b);
-      return `<span>${esc(x.ad)}</span><span>${fmt(lo,2)} – ${fmt(hi,2)} ₺/kg</span>`}).join("")+`</div>`;
-  }
-  renderIlan();
+  if(!(w&&w.daily)){$("advList").innerHTML=`<li class="note">Hava durumu gelince bu haftaya özel öneriler burada çıkar.</li>`;return}
+  const c=w.current||{},d=w.daily,h=w.hourly||{};
+  const I=Math.max(0,d.time.indexOf(today()));
+  const k=(h.time||[]).indexOf(today()+"T12:00");
+  const st6=k>=0?h.soil_temperature_6cm[k]:null,sm=k>=0?h.soil_moisture_3_to_9cm[k]:null;
+  const dirs=["K","KD","D","GD","G","GB","B","KB"],wd=c.wind_direction_10m!=null?dirs[Math.round(c.wind_direction_10m/45)%8]:"";
+  let html=`<div class="row" style="align-items:baseline;justify-content:space-between"><span class="big">${deg(c.temperature_2m)}</span><span>${esc(WMO[c.weather_code]||"")} · nem %${fmt(c.relative_humidity_2m,0)} · rüzgâr ${esc(wd)} ${fmt(c.wind_speed_10m,0)} km/sa</span></div>`;
+  html+=`<dl class="kv">`+(st6!=null?`<dt>Toprak sıcaklığı (6 cm, öğlen)</dt><dd>${fmt(st6,1)} °C</dd><dt>Toprak nemi (3–9 cm)</dt><dd>%${fmt(sm*100,0)}</dd>`:"")+
+    `<dt>Bugün buharlaşma (ET₀)</dt><dd>${fmt(d.et0_fao_evapotranspiration[I],1)} mm</dd>`+
+    (d.sunrise?`<dt>Gün doğumu / batımı</dt><dd>${esc(d.sunrise[I].slice(11))} / ${esc(d.sunset[I].slice(11))}</dd>`:"")+`</dl>`;
+  html+=`<div class="wx">`;
+  d.time.forEach((t,i)=>{
+    if(i<I)return;
+    const tags=[];
+    if(d.temperature_2m_min[i]<=0)tags.push("❄ don");
+    const mo=new Date().getMonth();
+    if(mo>=2&&mo<=8&&d.wind_speed_10m_max[i]<15&&d.precipitation_probability_max[i]<30&&d.temperature_2m_min[i]>2&&d.temperature_2m_max[i]<30)tags.push("ilaçlamaya uygun");
+    else if(d.wind_speed_10m_max[i]>=20)tags.push("ilaçlama yapma, rüzgâr");
+    if(d.precipitation_sum[i]>=5)tags.push("toprak ıslak olabilir");
+    const day=i===I?"Bugün":new Date(t+"T12:00").toLocaleDateString("tr-TR",{weekday:"long"});
+    html+=`<span class="d">${esc(day)}</span><span>${esc(WMO[d.weather_code[i]]||"")} · yağış %${fmt(d.precipitation_probability_max[i],0)}, ${fmt(d.precipitation_sum[i],1)} mm</span><span class="t">${deg(d.temperature_2m_min[i])} / ${deg(d.temperature_2m_max[i])}</span>`+
+      `<span class="s">rüzgâr en çok ${fmt(d.wind_speed_10m_max[i],0)} km/sa (hamle ${fmt(d.wind_gusts_10m_max[i],0)})${tags.length?" · "+esc(tags.join(" · ")):""}</span>`;
+  });
+  $("wxBody").className="";$("wxBody").innerHTML=html+"</div>";
+  $("advList").innerHTML=wxAdvice(w).map(([i,t,s])=>`<li><i>${i}</i><div><b>${esc(t)}</b><span>${esc(s)}</span></div></li>`).join("");
 }
-function renderIlan(){
-  const q=s=>encodeURIComponent(s);
-  const tr=st.tractor.n,im=st.imp.n.replace(/\s*\(.*\)\s*/,"").trim();
-  const L=[
-    [`${tr} ilanları`,"Türkiye geneli, seçili traktör modeli",`https://www.sahibinden.com/traktor?query_text=${q(tr)}`],
-    [`${im} ilanları`,"Türkiye geneli, seçili ekipman",`https://www.sahibinden.com/tarim-makineleri?query_text=${q(im)}`],
-    ["Kırşehir'deki tüm traktör ilanları","sahibinden.com",`https://www.sahibinden.com/traktor/kirsehir`],
-    ["Kırşehir'deki tarım makinesi ilanları","sahibinden.com",`https://www.sahibinden.com/tarim-makineleri/kirsehir`],
-    [`${tr} – Google'da ara`,"Diğer ilan siteleri ve bayi fiyatları",`https://www.google.com/search?q=${q("ikinci el "+tr+" fiyat")}`]
-  ];
-  $("ilanLinks").innerHTML=L.map(([t,s,u])=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}<small>${esc(s)}</small></a>`).join("");
-}
+$("wxRefresh").onclick=()=>{mk.wxAt=null;refreshMarket(true)};
 
 /* ================= KAPLAMA: boşluk / çakışma ================= */
 // Makine tarlada, pas yönünde ilerlerken geçtiği şerit kaydedilir (iz). İzlerden 25 cm'lik ızgara üretilir:
@@ -1877,7 +1936,7 @@ $("lgCsv").onclick=()=>{
 
 /* ================= SEKMELER ================= */
 function showTab(id){
-  if(id==="tab-market")renderMarket();
+  if(id==="tab-market")refreshMarket(true);
   if(id==="tab-field")renderFields();
   if(id==="tab-log")setTimeout(renderLog,0);
   document.querySelectorAll(".tab").forEach(s=>s.hidden=s.id!==id);
@@ -1905,7 +1964,7 @@ load();
 fillTractorForm();renderTractors();fillImplForm();renderImpls();fillDist();fillCfg();alignNote();
 $("wEdge").value=+(walk.edge??st.tractor.W/2).toFixed(2);walkUi();
 if(!st.field.corners.length)loadSample();else rebuild();
-renderMarket();refreshMarket();renderFields();applyView();
+refreshMarket(false);renderFields();applyView();
 
 /* ================= TELEFONA YÜKLEME ================= */
 // Android/Chrome: tarayıcının "yükle" penceresini yakalayıp tek düğmeyle açarız.

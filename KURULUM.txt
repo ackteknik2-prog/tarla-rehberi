@@ -1,4 +1,4 @@
-TARLA REHBERİ – TELEFONA KURULUM
+﻿TARLA REHBERİ – TELEFONA KURULUM
 =================================
 
 Bu uygulama bir "web uygulaması"dır (PWA). Telefona bir kere yüklenince
@@ -52,11 +52,11 @@ Karşıdaki kişi sadece şunu yapar:
 
 KULLANIM
 --------
-  Piyasa sekmesi : Kaman zirai hava (7 gün, don / ilaçlama uyarısı, toprak
-                   sıcaklığı), Kırşehir Ticaret Borsası hububat fiyatları ve
-                   2. el traktör / ekipman ilanlarına bağlantılar. Veriler günde
-                   bir kez, uygulama internetliyken açılınca güncellenir; sonra
-                   internetsiz de son veriler görünür.
+  Ziraat sekmesi : Bulunduğun yerin zirai havası (7 gün, toprak sıcaklığı ve
+                   nemi, don / yağış / ilaçlama uyarısı), bu hafta tarlada
+                   yapılacaklar ve o ayın çiftçilik işleri. İnternet varken
+                   birkaç saatte bir güncellenir; sonra internetsiz de son
+                   veriler görünür.
   Tarla sekmesi  : Kaman'daki mahalle / köyü seç, ada ve parsel yaz, "Parseli sorgula".
                    TKGM günde belli sayıda sorguya izin veriyor; sınır dolarsa
                    parselsorgu.tkgm.gov.tr'den KML indirip "Dosyadan" ile yükle.
