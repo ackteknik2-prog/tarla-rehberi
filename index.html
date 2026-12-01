@@ -415,7 +415,7 @@ label.dist input{text-align:right;font:700 1.15rem var(--display)}
   <div class="card">
     <h2>Ölçüleri gir</h2>
     <div class="note">Metreyle ölç, metre cinsinden yaz (örn. 1,25). Telefonu kabinde hep aynı yere sabitle.</div>
-    <label class="dist"><i>A</i><span><b>Telefon → arka aks</b><small>Telefon arka aksın önündeyse artı, arkasındaysa eksi yaz.</small></span><input id="dPhone" type="number" inputmode="decimal" step="0.05" min="-3" max="5"></label>
+    <label class="dist"><i>A</i><span><b>Telefon → arka aks</b><small>Telefon arka aksın önündeyse artı, arkasındaysa eksi yaz. RTK alıcısı kullanıyorsan telefon yerine tavandaki antenden ölç.</small></span><input id="dPhone" type="number" inputmode="decimal" step="0.05" min="-3" max="5"></label>
     <label class="dist"><i>B</i><span><b>Arka aks → askı / çeki noktası</b><small>Alt bağlantı kollarının makineye takıldığı pim.</small></span><input id="dHitch" type="number" inputmode="decimal" step="0.05" min="0" max="5"></label>
     <label class="dist"><i>C</i><span><b>Askı noktası → makinenin iş yeri</b><small>Pullukta gövdelerin ortası, ilaç makinesinde bom, mibzerde gömücüler. Boş bırakırsan makine boyunun yarısı alınır.</small></span><input id="dCenter" type="number" inputmode="decimal" step="0.05" min="0" max="15"></label>
     <label class="dist"><i>↔</i><span><b>Yana kayıklık</b><small>Makine traktörün ortasında değilse: sağa kaykıksa artı, sola kaykıksa eksi.</small></span><input id="dLat" type="number" inputmode="decimal" step="0.05" min="-3" max="3"></label>
@@ -969,6 +969,14 @@ function kfUpd(a,z,R,i){ // i=0 konum, i=1 hız ölçümü
   const r0=P[i][0],r1=P[i][1];a.P=[[P[0][0]-K0*r0,P[0][1]-K0*r1],[P[1][0]-K1*r0,P[1][1]-K1*r1]];return y*y/S}
 function kfReset(){KF.init=false;KF.bad=0}
 const KF_Q=0.6*0.6; // traktörün ivmesi (m/s²)²
+// --- RTK modu: harici RTK alıcısı (GNSS Master vb. "sahte konum" uygulamasıyla) telefona santim isabetli konum verirse
+// otomatik açılır. O zaman süzgeç ölçüme güvenir (gecikme olmaz), Hizala kayması uygulanmaz.
+const RTK={lvl:0,good:0,poor:0}; // lvl: 0 telefon GPS'i, 1 RTK float (≤60 cm), 2 RTK fix (≤10 cm)
+function rtkUpdate(acc){
+  const l=acc<=0.1?2:acc<=0.6?1:0;
+  if(l>0){RTK.poor=0;if(++RTK.good>=3||RTK.lvl>0)RTK.lvl=l}else{RTK.good=0;if(++RTK.poor>=3)RTK.lvl=0}
+  return RTK.lvl;
+}
 // --- Pusula: yavaş giderken ve dururken yön. Kabin içi sapmayı GPS yönüyle kendisi kalibre eder.
 let pus=null,compOff=0,compN=0; // pus: son pusula okuması {h,t}
 const angDiff=(a,b)=>((a-b+540)%360)-180;
@@ -994,29 +1002,32 @@ function startCompass(){
 }
 function compassHdg(){return pus&&Date.now()-pus.t<2000?(pus.h+compOff+360)%360:null}
 // --- Kayma düzeltmesi (Hizala): telefon GPS'i yavaş yavaş kayar; bilinen bir yerde sıfırlanır.
-function gpsOff(){const o=st.gpsOff;return o&&o.key===fieldKeyStr()?o:null}
+function gpsOff(){const o=st.gpsOff;return o&&!RTK.lvl&&o.key===fieldKeyStr()?o:null}
 function fieldKeyStr(){const o=st.field.origin;return o?o.lat.toFixed(6)+","+o.lon.toFixed(6):""}
 let cornerBuf=null,gpsHdg=null,gpsSpd=0;
 function onFix(f){
   const c=f.coords;lastFix={lat:c.latitude,lon:c.longitude,acc:c.accuracy};
   if(cornerBuf)cornerBuf.push({lat:c.latitude,lon:c.longitude,acc:Math.max(.5,c.accuracy||5)});
   if(!st.field.origin){st.field.origin={lat:c.latitude,lon:c.longitude};save()}
-  const acc=c.accuracy||99,weak=acc>15;
-  setGpsPill(weak?`GPS ±${fmt(acc,0)} m · zayıf`:`GPS ±${fmt(acc,acc<10?1:0)} m`,acc<=3?"ok":acc<=8?"warn":"bad");
+  const acc=c.accuracy||99,weak=acc>15,prevRtk=RTK.lvl,rtk=rtkUpdate(acc);
+  if(rtk)setGpsPill(rtk===2?`RTK ±${fmt(acc*100,0)} cm`:`RTK float ±${fmt(acc*100,0)} cm`,rtk===2?"ok":"warn");
+  else setGpsPill(weak?`GPS ±${fmt(acc,0)} m · zayıf`:`GPS ±${fmt(acc,acc<10?1:0)} m`,acc<=3?"ok":acc<=8?"warn":"bad");
+  if(rtk!==prevRtk){rtkNote();if(rtk&&KF.init)KF.t=-1e9} // RTK'ya geçişte süzgeci yeni ölçümle baştan kur
   if(sim)return;
   const z=toLocal(c.latitude,c.longitude),t=f.timestamp/1000,key=fieldKeyStr();
-  if(!KF.init||KF.key!==key||t-KF.t>30){
+  if(!KF.init||KF.key!==key||t-KF.t>30||t-KF.t<-1){
     if(weak&&KF.init&&KF.key===key)return; // ilk konumu zayıf ölçümle başlatma
     KF.ax=kfAxis(z.x,0,acc*acc);KF.ay=kfAxis(z.y,0,acc*acc);KF.init=true;KF.key=key;KF.t=t;KF.bad=0;
   }else{
-    const dt=Math.max(0,Math.min(5,t-KF.t));KF.t=t;kfPredict(KF.ax,dt,KF_Q);kfPredict(KF.ay,dt,KF_Q);
+    const dt=Math.max(0,Math.min(5,t-KF.t));KF.t=t;const q=RTK.lvl?KF_Q*16:KF_Q; // RTK'da ölçüme daha çok güven
+    kfPredict(KF.ax,dt,q);kfPredict(KF.ay,dt,q);
     // Doppler hızı çok daha isabetlidir: önce onu işle
     if(c.speed!=null&&!isNaN(c.speed)){
       if(c.speed>0.3&&c.heading!=null&&!isNaN(c.heading)){const h=c.heading*Math.PI/180;kfUpd(KF.ax,c.speed*Math.sin(h),0.16,1);kfUpd(KF.ay,c.speed*Math.cos(h),0.16,1)}
       else if(c.speed<=0.3){kfUpd(KF.ax,0,0.09,1);kfUpd(KF.ay,0,0.09,1)}
     }
     // kötü ölçümü at: telefon zayıf diyorsa ya da süzgecin beklediğinden çok uzaksa (üst üste 5 kez olursa yeniden başla)
-    const R=Math.max(1,acc*acc),sx=KF.ax.P[0][0]+R,syy=KF.ay.P[0][0]+R,ex=z.x-KF.ax.p,ey=z.y-KF.ay.p,m=ex*ex/sx+ey*ey/syy;
+    const R=RTK.lvl?Math.max(0.0004,acc*acc):Math.max(1,acc*acc),sx=KF.ax.P[0][0]+R,syy=KF.ay.P[0][0]+R,ex=z.x-KF.ax.p,ey=z.y-KF.ay.p,m=ex*ex/sx+ey*ey/syy;
     if(weak||m>25){if(++KF.bad>=5){KF.ax=kfAxis(z.x,0,R);KF.ay=kfAxis(z.y,0,R);KF.bad=0}}
     else{KF.bad=0;kfUpd(KF.ax,z.x,R,0);kfUpd(KF.ay,z.y,R,0)}
   }
@@ -1041,6 +1052,12 @@ function gpsPose(dtAhead=0){
   pos={x,y,hdg:h??(pos?pos.hdg:0),hdgOk:ok};
 }
 let lastFixT=0;
+function rtkNote(){
+  const el=$("alignNote");if(!el)return;
+  if(RTK.lvl===2)el.textContent="RTK açık (santim isabet). Hizala gerekmez; önceki GPS düzeltmesi şimdilik uygulanmıyor.";
+  else if(RTK.lvl===1)el.textContent="RTK float: isabet yarım metre civarı. Birkaç dakika açık gökyüzünde bekle, RTK fix'e geçer.";
+  else alignNote();
+}
 function alignNote(msg){
   const o=gpsOff(),el=$("alignNote");$("alignClr").hidden=!o;
   if(msg){el.textContent=msg;return}
@@ -1048,6 +1065,7 @@ function alignNote(msg){
 }
 $("alignBtn").onclick=()=>{
   if(sim){alignNote("Simülasyonda hizalamaya gerek yok; gerçek GPS ile kullanılır.");return}
+  if(RTK.lvl){alignNote("RTK açık: konum santim isabetli, hizalamaya gerek yok.");return}
   if(!KF.init||!pos){alignNote("Önce GPS'i başlat ve konumun gelmesini bekle.");startGps();return}
   if(!plan||!plan.passes[st.idx]){alignNote("Önce tarla tanımla.");return}
   const p=plan.passes[st.idx],{r}=passGeom(p),ip=implPoint(pos),cr=dot({x:ip.x-p.S.x,y:ip.y-p.S.y},r);
