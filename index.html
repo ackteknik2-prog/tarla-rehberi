@@ -141,6 +141,7 @@ a.wa{flex:1;text-align:center;padding:12px;border-radius:12px;background:#25d366
 .impPic{margin:0 0 10px;padding:4px 6px 8px}
 #iPicName{text-align:center;font-weight:700;margin-top:2px}
 @media (prefers-color-scheme:dark){.thumb{filter:invert(.9)}}
+.pcHead{font-weight:700;font-size:.85rem;color:var(--muted);margin:10px 2px 0}
 .bigstat{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:6px 8px;margin-top:12px;color:var(--muted);font-size:.95rem}
 .bigstat b{font:700 2.1rem/1 var(--display);color:var(--accent);font-variant-numeric:tabular-nums}
 label.dist{display:grid;grid-template-columns:38px 1fr 96px;gap:10px;align-items:center;padding:12px 0;border-bottom:1px dashed var(--line);flex-direction:row}
@@ -254,6 +255,12 @@ label.dist input{text-align:right;font:700 1.15rem var(--display)}
     <div id="pMsg" class="msg"></div>
     <dl id="pInfo" class="kv" hidden></dl>
     <div class="row" id="pUseRow" hidden><button id="pUse" class="main">Bu parseli tarla olarak kullan</button></div>
+    <div id="pcBox" hidden>
+      <h2 style="margin-top:18px">Kayıtlı parseller <small id="pcCount" style="font-weight:400;color:var(--muted)"></small></h2>
+      <div class="note">Sorguladığın her parsel telefona kaydedilir. Buradan internetsiz açarsın, TKGM'ye bir daha sorulmaz.</div>
+      <label>Ara<input id="pcSearch" placeholder="köy, ada/parsel veya mevki"></label>
+      <div id="pcList" class="list"></div>
+    </div>
   </div>
   <div id="f-gps" class="card sub" hidden>
     <h2>Köşeleri gezerek kaydet</h2>
@@ -1174,10 +1181,45 @@ fillSelect($("pMah"),KAMAN.slice(),"Mahalle / köy seç");
 try{const last=localStorage.getItem("kaman-mah");if(last)$("pMah").value=last}catch(e){}
 $("pMah").addEventListener("change",()=>{try{localStorage.setItem("kaman-mah",$("pMah").value)}catch(e){}});
 let lastParcel=null;
+// --- Kayıtlı parseller: sorgulanan her parsel telefonda kalır ---
+const PKEY="tarla-parsel-v1";
+let pcache=[];try{pcache=JSON.parse(localStorage.getItem(PKEY)||"[]")}catch(e){pcache=[]}
+function pcSave(){try{localStorage.setItem(PKEY,JSON.stringify(pcache))}catch(e){$("pMsg").textContent+=" (Telefon hafızası dolu, parsel kaydedilemedi.)"}}
+const pcKey=(m,a,p)=>`${m}|${a}|${p}`;
+const mahName=m=>{const x=KAMAN.find(k=>String(k.id)===String(m));return x?x.t:"Mahalle "+m};
+function showParcel(rec,note){
+  lastParcel={ring:rec.ring.map(([lon,lat])=>({lat,lon})),pr:rec.pr};
+  const pr=rec.pr,dl=$("pInfo");dl.innerHTML="";
+  [["Köy / mahalle",rec.mah],["Parsel",pr.ozet],["Mevkii",pr.mevkii],["Nitelik",pr.nitelik],["Alan",pr.alan?pr.alan+" m²":""],["Pafta",pr.pafta]].forEach(([k,v])=>{if(!v)return;const dt=document.createElement("dt");dt.textContent=k;const dd=document.createElement("dd");dd.textContent=v;dl.append(dt,dd)});
+  dl.hidden=false;$("pUseRow").hidden=false;const msg=$("pMsg");msg.className="msg";msg.textContent=note;
+}
+function pcRender(){
+  const box=$("pcList"),q=$("pcSearch").value.toLocaleLowerCase("tr").trim();box.innerHTML="";
+  $("pcBox").hidden=!pcache.length;$("pcCount").textContent=pcache.length?`(${pcache.length})`:"";
+  const num=v=>parseInt(v,10)||0;
+  const rows=pcache.filter(r=>!q||`${r.mah} ${r.ada}/${r.par} ${r.pr.mevkii||""} ${r.pr.nitelik||""}`.toLocaleLowerCase("tr").includes(q))
+    .sort((a,b)=>a.mah.localeCompare(b.mah,"tr")||num(a.ada)-num(b.ada)||num(a.par)-num(b.par));
+  if(!rows.length){box.innerHTML=`<div class="note">Aramaya uyan kayıtlı parsel yok.</div>`;return}
+  let last="";
+  rows.forEach(r=>{
+    if(r.mah!==last){last=r.mah;const h=document.createElement("div");h.className="pcHead";h.textContent=`${r.mah} · ${rows.filter(x=>x.mah===r.mah).length} parsel`;box.appendChild(h)}
+    const it=document.createElement("div");it.className="item";
+    const g=document.createElement("button");g.className="grow";g.style.cssText="border:0;background:none;padding:0;box-shadow:none";
+    const as=String(r.pr.alan||""),da=as?parseFloat(as.includes(",")?as.replace(/\./g,"").replace(",","."):as)/1000:0;
+    g.innerHTML=`<b>Ada ${esc(r.ada)} / Parsel ${esc(r.par)}</b><small>${esc([r.pr.mevkii,r.pr.nitelik,da?fmt(da,2)+" da":""].filter(Boolean).join(" · "))}</small>`;
+    g.onclick=()=>{$("pMah").value=r.m;$("pAda").value=r.ada;$("pParsel").value=r.par;showParcel(r,"Kayıtlı parselden açıldı, internet gerekmedi.");$("pInfo").scrollIntoView({behavior:"smooth",block:"center"})};
+    const d=document.createElement("button");d.className="del";d.textContent="Sil";
+    d.onclick=()=>{if(confirm(`${r.mah} ${r.ada}/${r.par} kayıtlardan silinsin mi?`)){pcache=pcache.filter(x=>x.k!==r.k);pcSave();pcRender()}};
+    it.append(g,d);box.appendChild(it);
+  });
+}
+$("pcSearch").addEventListener("input",pcRender);
 $("pQuery").onclick=async()=>{
   const m=$("pMah").value,ada=$("pAda").value.trim(),par=$("pParsel").value.trim(),msg=$("pMsg");
   $("pInfo").hidden=true;$("pUseRow").hidden=true;msg.className="msg";
   if(!m||!/^\d+$/.test(ada)||!/^\d+$/.test(par)){msg.textContent="Mahalle / köy seç ve ada / parsel numarasını rakamla yaz.";msg.className="msg err";return}
+  const hit=pcache.find(r=>r.k===pcKey(m,ada,par));
+  if(hit){showParcel(hit,"Kayıtlı parselden açıldı, internet gerekmedi.");return}
   msg.textContent="Sorgulanıyor…";
   try{
     const j=await getJSON(`${TKGM}/parsel/${m}/${ada}/${par}`);
@@ -1187,9 +1229,15 @@ $("pQuery").onclick=async()=>{
     lastParcel={ring:ring.map(([lon,lat])=>({lat,lon})),pr:j.properties||{}};
     const pr=lastParcel.pr,dl=$("pInfo");dl.innerHTML="";
     [["Parsel",pr.ozet],["Mevkii",pr.mevkii],["Nitelik",pr.nitelik],["Alan",pr.alan?pr.alan+" m²":""],["Pafta",pr.pafta]].forEach(([k,v])=>{if(!v)return;const dt=document.createElement("dt");dt.textContent=k;const dd=document.createElement("dd");dd.textContent=v;dl.append(dt,dd)});
-    dl.hidden=false;$("pUseRow").hidden=false;msg.textContent="Parsel bulundu.";
+    dl.hidden=false;$("pUseRow").hidden=false;msg.textContent="Parsel bulundu ve telefona kaydedildi.";
+    const P={};["ozet","mevkii","nitelik","alan","pafta"].forEach(k=>{if(pr[k]!=null)P[k]=pr[k]});
+    pcache=pcache.filter(r=>r.k!==pcKey(m,ada,par));
+    pcache.unshift({k:pcKey(m,ada,par),m,mah:mahName(m),ada,par,pr:P,t:Date.now(),ring:ring.map(([lon,lat])=>[+lon.toFixed(7),+lat.toFixed(7)])});
+    pcSave();pcRender();
+    lastParcel.pr=P;
   }catch(e){if(e.status===404){msg.className="msg err";msg.textContent="Bu ada / parsel bulunamadı. Numaraları ve mahalleyi kontrol et."}else tkgmErr(e,"Parsel")}
 };
+setTimeout(()=>{try{pcRender()}catch(e){console.error(e)}});   // sayfa betiği bitince çiz (esc vb. hazır olsun)
 $("pUse").onclick=()=>{if(!lastParcel)return;setField(lastParcel.ring,lastParcel.pr.ozet||"Parsel","TKGM");$("pMsg").textContent="Tarla yüklendi. Sürüş sekmesine geç.";showTab("tab-drive")};
 
 // --- GPS ile köşe ---
