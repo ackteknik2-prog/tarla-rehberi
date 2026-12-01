@@ -151,11 +151,14 @@ function buildGround(geo, B) {
   scene.add(ground);
   loadImagery(geo, B, mat);
 }
+let lastImg = null;
+window.addEventListener("uydu-degisti", () => { if (lastImg) loadImagery(...lastImg); });
 async function loadImagery(geo, B, mat) {
+  lastImg = [geo, B, mat];
   let z = 17; const n = z => (Math.floor(lon2x(geo.e, z)) - Math.floor(lon2x(geo.w, z)) + 1) * (Math.floor(lat2y(geo.s, z)) - Math.floor(lat2y(geo.n, z)) + 1);
   while (z > 14 && n(z) > 36) z--;
   try {
-    const m = await mosaic(geo, z, (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`);
+    const m = await mosaic(geo, z, (z, x, y) => typeof satUrl === "function" ? satUrl(z, x, y) : `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`);
     const S = 2048, out = document.createElement("canvas"); out.width = out.height = S; const o = out.getContext("2d");
     const nw = toLatLon(B.x0, B.y1), se = toLatLon(B.x1, B.y0), a = m.px(nw.lat, nw.lon), b = m.px(se.lat, se.lon);
     o.drawImage(m.c, a.x, a.y, b.x - a.x, b.y - a.y, 0, 0, S, S);

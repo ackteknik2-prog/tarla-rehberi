@@ -116,6 +116,10 @@ nav button[aria-selected="true"]{opacity:1;color:var(--accent2);background:rgba(
 #slopeHud{position:absolute;left:10px;top:10px;padding:7px 10px;border-radius:12px;background:rgba(20,24,12,.75);color:#fff;font-size:.8rem;line-height:1.35;max-width:62%}
 #slopeHud b{font:700 1.05rem/1.1 var(--display)}
 #v3Status{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(20,24,12,.8);color:#fff;padding:8px 12px;border-radius:10px;font-size:.85rem;text-align:center;max-width:80%}
+.satcmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+@media (max-width:560px){.satcmp{grid-template-columns:1fr}}
+.satcmp figure{margin:0}.satcmp canvas{width:100%;height:auto;border-radius:10px;border:1px solid var(--line);background:#2a2f22;display:block}
+.satcmp figcaption{font-size:.85rem;color:var(--muted);text-align:center;margin-top:3px}
 #attrib{position:absolute;right:6px;bottom:2px;font-size:.58rem;color:#fff;text-shadow:0 0 3px #000;opacity:.85;pointer-events:none}
 .v3 #followBtn{bottom:22px}.v3 #speedo{bottom:22px}.v3 #mapTag{top:auto;bottom:118px;left:10px}
 #speedo{position:absolute;left:10px;bottom:10px;min-width:84px;padding:6px 10px;border-radius:14px;background:rgba(20,24,12,.78);color:#fff;
@@ -300,6 +304,22 @@ label.dist input{text-align:right;font:700 1.15rem var(--display)}
       <label>Sürüş yönü (°)<input id="cDir" inputmode="decimal" placeholder="otomatik"></label>
     </div>
     <div class="note">Tava genişliği sadece tavalı sürüşte kullanılır (sabit kulaklı pulluk). Sürüş yönü boşsa tarlanın uzun kenarı seçilir (0° = Kuzey, 90° = Doğu).</div>
+  </div>
+  <div class="card" id="satCard">
+    <h2>Uydu haritası</h2>
+    <div class="note">3B sürüş görünümünün altındaki uydu görüntüsü. İki sağlayıcıyı kendi tarlanda karşılaştır, hangisi daha net ve yeniyse onu seç.</div>
+    <div class="seg" role="radiogroup" id="satSeg" style="margin-top:8px">
+      <button data-sat="esri" aria-selected="true">Esri</button>
+      <button data-sat="mapbox" aria-selected="false">Mapbox</button>
+    </div>
+    <label style="margin-top:8px">Mapbox erişim anahtarı (pk. ile başlar)<input id="mbToken" placeholder="pk.eyJ1Ijo…" autocomplete="off" spellcheck="false"></label>
+    <div class="note">Anahtarı almak için mapbox.com'da ücretsiz hesap aç; "Access tokens" sayfasındaki <b>Default public token</b>'ı kopyalayıp buraya yapıştır. Anahtar sadece bu telefonda saklanır.</div>
+    <div class="row"><button id="satCmp" class="main">Seçili tarlada karşılaştır</button></div>
+    <div id="satMsg" class="msg"></div>
+    <div class="satcmp" id="satBox" hidden>
+      <figure><canvas id="satA"></canvas><figcaption>Esri (World Imagery)</figcaption></figure>
+      <figure><canvas id="satB"></canvas><figcaption>Mapbox Satellite</figcaption></figure>
+    </div>
   </div>
 </section>
 
@@ -1612,6 +1632,61 @@ function fillDist(){const d=st.dist;$("dPhone").value=d.phone;$("dHitch").value=
   $("dMsg").textContent=`Makine iş merkezi telefonun ${fmt(implBack(),2)} m gerisinde.`;save();renderSummary();tick()}));
 $("dAuto").onclick=()=>{st.dist.center=+(st.imp.l/2).toFixed(2);fillDist();$("dMsg").textContent=`C = ${fmt(st.dist.center,2)} m. Makine telefonun ${fmt(implBack(),2)} m gerisinde.`;save();renderSummary();tick()};
 
+/* ================= UYDU HARİTASI: Esri / Mapbox ================= */
+const MB_KEY="tarla-mapbox-token";
+const mbToken=()=>{try{return (localStorage.getItem(MB_KEY)||"").trim()}catch(e){return ""}};
+function satSrc(){return st.mapSrc==="mapbox"&&mbToken()?"mapbox":"esri"}
+function satUrl(z,x,y,src){
+  src=src||satSrc();
+  if(src==="mapbox")return `https://api.mapbox.com/v4/mapbox.satellite/${z}/${x}/${y}.jpg90?access_token=${encodeURIComponent(mbToken())}`;
+  return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`;
+}
+function satUi(){
+  const s=satSrc();document.querySelectorAll("#satSeg button").forEach(b=>b.setAttribute("aria-selected",String(b.dataset.sat===s)));
+  $("attrib").textContent=(s==="mapbox"?"Uydu: © Mapbox © Maxar":"Uydu: Esri, Maxar")+" · Yükseklik: AWS Terrain Tiles";
+}
+$("mbToken").value=mbToken();
+$("mbToken").addEventListener("change",()=>{const v=$("mbToken").value.trim();try{v?localStorage.setItem(MB_KEY,v):localStorage.removeItem(MB_KEY)}catch(e){}
+  $("satMsg").className="msg";$("satMsg").textContent=v&&!/^pk\./.test(v)?"Bu anahtar 'pk.' ile başlamıyor; Mapbox'taki public (genel) anahtarı kullan.":"";satUi();window.dispatchEvent(new Event("uydu-degisti"))});
+document.querySelectorAll("#satSeg button").forEach(b=>b.onclick=()=>{
+  const m=$("satMsg");m.className="msg";
+  if(b.dataset.sat==="mapbox"&&!mbToken()){m.className="msg err";m.textContent="Önce Mapbox anahtarını yapıştır.";return}
+  st.mapSrc=b.dataset.sat;save();satUi();window.dispatchEvent(new Event("uydu-degisti"));
+  m.textContent=(b.dataset.sat==="mapbox"?"Mapbox":"Esri")+" seçildi. 3B görünüm bu haritayla açılır.";
+});
+satUi();
+// Seçili tarlayı iki sağlayıcıdan aynı ölçekte çizer, tarla sınırını sarı çizgiyle üstüne koyar
+const lx=(lon,z)=>(lon+180)/360*2**z, ly=(lat,z)=>{const r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z};
+async function satDraw(cv,src,ll,z){
+  let w=1e9,e=-1e9,n=-1e9,s_=1e9;ll.forEach(p=>{w=Math.min(w,p.lon);e=Math.max(e,p.lon);n=Math.max(n,p.lat);s_=Math.min(s_,p.lat)});
+  const padX=(e-w)*.15+1e-4,padY=(n-s_)*.15+1e-4;w-=padX;e+=padX;n+=padY;s_-=padY;
+  const fx0=lx(w,z),fx1=lx(e,z),fy0=ly(n,z),fy1=ly(s_,z),X0=Math.floor(fx0),X1=Math.floor(fx1),Y0=Math.floor(fy0),Y1=Math.floor(fy1);
+  const W=Math.round((fx1-fx0)*256),H=Math.round((fy1-fy0)*256);cv.width=W;cv.height=H;
+  const g=cv.getContext("2d");g.fillStyle="#2a2f22";g.fillRect(0,0,W,H);let ok=0,bad=0;
+  const jobs=[];
+  for(let x=X0;x<=X1;x++)for(let y=Y0;y<=Y1;y++)jobs.push(fetch(satUrl(z,x,y,src)).then(r=>{if(!r.ok)throw r.status;return r.blob()}).then(createImageBitmap)
+    .then(im=>{g.drawImage(im,(x-fx0)*256,(y-fy0)*256,256,256);ok++}).catch(()=>bad++));
+  await Promise.all(jobs);
+  g.strokeStyle="#ffd34d";g.lineWidth=Math.max(2,W/300);g.beginPath();
+  ll.forEach((p,i)=>{const X=(lx(p.lon,z)-fx0)*256,Y=(ly(p.lat,z)-fy0)*256;i?g.lineTo(X,Y):g.moveTo(X,Y)});g.closePath();g.stroke();
+  return {ok,bad};
+}
+$("satCmp").onclick=async()=>{
+  const m=$("satMsg");m.className="msg";
+  if(!plan||!st.field.origin){m.className="msg err";m.textContent="Önce bir tarla yükle.";return}
+  if(!navigator.onLine){m.className="msg err";m.textContent="Karşılaştırma için internet gerekir.";return}
+  const ll=plan.P.map(p=>toLatLon(p.x,p.y));
+  let z=18;const cnt=z=>{let w=1e9,e=-1e9,n=-1e9,s_=1e9;ll.forEach(p=>{w=Math.min(w,p.lon);e=Math.max(e,p.lon);n=Math.max(n,p.lat);s_=Math.min(s_,p.lat)});return (Math.floor(lx(e,z))-Math.floor(lx(w,z))+2)*(Math.floor(ly(s_,z))-Math.floor(ly(n,z))+2)};
+  while(z>15&&cnt(z)>30)z--;
+  $("satBox").hidden=false;m.textContent="Görüntüler indiriliyor…";
+  const a=await satDraw($("satA"),"esri",ll,z);
+  let b=null;
+  if(mbToken())b=await satDraw($("satB"),"mapbox",ll,z);
+  else{const g=$("satB").getContext("2d");$("satB").width=$("satA").width;$("satB").height=$("satA").height;g.fillStyle="#2a2f22";g.fillRect(0,0,9999,9999);g.fillStyle="#fff";const fs=Math.round($("satB").width/14);g.font=`bold ${fs}px sans-serif`;g.fillText("Mapbox anahtarı yok",fs,fs*1.8)}
+  const notes=[];if(a.bad)notes.push(`Esri'den ${a.bad} parça gelmedi`);if(b&&b.bad)notes.push(b.ok?`Mapbox'tan ${b.bad} parça gelmedi`:"Mapbox görüntü vermedi: anahtarı kontrol et");
+  m.textContent=`Yakınlaştırma ${z}. `+(notes.length?notes.join(", ")+".":!b?"Esri yüklendi. Mapbox ile karşılaştırmak için yukarıya anahtarını yapıştır.":"İkisi de yüklendi. Netliğe, yolların ve sınırların ne kadar belirgin olduğuna bak.");
+};
+
 /* ================= ZİRAAT: bulunduğun yerin zirai havası + mevsim / hava önerileri ================= */
 const MK_KEY="tarla-piyasa-v1";
 let mk={};try{mk=JSON.parse(localStorage.getItem(MK_KEY))||{}}catch(e){mk={}}
@@ -1944,7 +2019,7 @@ function showTab(id){
   window.scrollTo(0,0);draw();
 }
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
-document.querySelectorAll(".seg").forEach(seg=>seg.querySelectorAll("button").forEach(b=>b.onclick=()=>{
+document.querySelectorAll(".seg:not(#satSeg)").forEach(seg=>seg.querySelectorAll("button").forEach(b=>b.onclick=()=>{
   seg.querySelectorAll("button").forEach(x=>{x.setAttribute("aria-selected",x===b);$(x.dataset.sub).hidden=x!==b});
 }));
 
