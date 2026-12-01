@@ -1,7 +1,7 @@
 // Uygulama dosyalarını telefona kaydeder; tarlada internet olmasa da açılır.
-const CACHE = "tarla-rehberi-v17";
+const CACHE = "tarla-rehberi-v18";
 const TILES = "tarla-karolar-v1";   // uydu ve yükseklik karoları (bir kez inince internetsiz de görünür)
-const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./view3d.js", "./three.module.min.js", "./cizim-pulluk.webp", "./cizim-diskaro.webp", "./cizim-mibzer.webp", "./cizim-kultivator.webp", "./cizim-ilac.webp"];
+const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./view3d.js", "./three.module.min.js", "./cizim-pulluk.webp", "./cizim-diskaro.webp", "./cizim-mibzer.webp", "./cizim-kultivator.webp", "./cizim-ilac.webp", "./cizim-doner.webp", "./cizim-diskpulluk.webp", "./cizim-cizel.webp", "./cizim-rotovator.webp", "./cizim-yayli.webp", "./cizim-merdane.webp", "./cizim-hassas.webp", "./cizim-gubre.webp", "./cizim-cayir.webp", "./cizim-tirmik.webp", "./cizim-aracapa.webp"];
 const TILE_HOSTS = ["server.arcgisonline.com", "s3.amazonaws.com"];
 
 self.addEventListener("install", e => {

@@ -136,6 +136,11 @@ a.wa{flex:1;text-align:center;padding:12px;border-radius:12px;background:#25d366
   background:radial-gradient(circle at 30% 20%,#fffdf6,#f4efe2);box-shadow:inset 0 0 18px rgba(120,100,60,.12)}
 .sketch svg{display:block;width:100%;height:auto}
 @media (prefers-color-scheme:dark){.sketch{color:#e4dfcf;background:radial-gradient(circle at 30% 20%,#2a2d22,#1c1f16)}.sketch .pic{filter:invert(.9)}.sketch text[stroke]{stroke:#22251b}}
+.thumb{flex:none;width:84px;aspect-ratio:640/440;border-radius:8px;background:#fbf7ec no-repeat 0 100%/184.4% auto;border:1px solid var(--line)}
+.thumb.big{width:100%;max-width:480px;margin:0 auto;border:0;background-color:transparent}
+.impPic{margin:0 0 10px;padding:4px 6px 8px}
+#iPicName{text-align:center;font-weight:700;margin-top:2px}
+@media (prefers-color-scheme:dark){.thumb{filter:invert(.9)}}
 .bigstat{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:6px 8px;margin-top:12px;color:var(--muted);font-size:.95rem}
 .bigstat b{font:700 2.1rem/1 var(--display);color:var(--accent);font-variant-numeric:tabular-nums}
 label.dist{display:grid;grid-template-columns:38px 1fr 96px;gap:10px;align-items:center;padding:12px 0;border-bottom:1px dashed var(--line);flex-direction:row}
@@ -312,6 +317,7 @@ label.dist input{text-align:right;font:700 1.15rem var(--display)}
 
 <!-- ============ EKİPMAN ============ -->
 <section id="tab-impl" class="tab" hidden>
+  <div class="sketch impPic"><div class="thumb big" id="iPic"></div><div id="iPicName"></div></div>
   <div class="seg" role="tablist">
     <button data-sub="i-list" aria-selected="true">Makine seç</button>
     <button data-sub="i-manual">Elle giriş</button>
@@ -1492,7 +1498,7 @@ function renderImpls(){
     const L=document.createElement("div");L.textContent=t.n;const sm=document.createElement("small");
     sm.textContent=(t.p==="tava"?"Tavalı sürüş":"Mekik sürüş")+(t.plow?` · ${t.plow[0]} gövde × ${t.plow[1]}"`:"");L.appendChild(sm);
     const R=document.createElement("div");R.className="dim";R.innerHTML=`İş gen. ${fmt(t.plow?t.plow[0]*t.plow[1]*0.0254:t.w,2)} m<br>Uzunluk ${fmt(t.l,1)} m`;
-    b.append(L,R);
+    L.style.flex="1";b.append(implThumb(t.n),L,R);
     b.onclick=()=>{st.imp={n:t.n,w:t.w,l:t.l,p:t.p,isPlow:!!t.plow,bodies:t.plow?t.plow[0]:5,inch:t.plow?t.plow[1]:14,spd:t.spd.slice()};fillImplForm();rebuild();renderImpls()};
     box.appendChild(b);
   });
@@ -1511,13 +1517,24 @@ function renderImpls(){
 // Mesafe sekmesindeki karakalem çizim: seçili makinenin türüne göre
 const SKETCH={
   pulluk:{x:244.5,y:500,l:"iş merkezi (gövdeler)"},diskaro:{x:250,y:500,l:"iş merkezi (diskler)"},
-  mibzer:{x:275,y:500,l:"iş merkezi (gömücüler)"},kultivator:{x:292,y:500,l:"iş merkezi (ayaklar)"},ilac:{x:89,y:470,l:"iş merkezi (bom)"}};
+  mibzer:{x:275,y:500,l:"iş merkezi (gömücüler)"},kultivator:{x:292,y:500,l:"iş merkezi (ayaklar)"},ilac:{x:89,y:470,l:"iş merkezi (bom)"},
+  doner:{x:240,y:500,l:"iş merkezi (gövdeler)"},diskpulluk:{x:249,y:500,l:"iş merkezi (diskler)"},cizel:{x:290,y:500,l:"iş merkezi (ayaklar)"},
+  rotovator:{x:290,y:500,l:"iş merkezi (bıçaklar)"},yayli:{x:270,y:500,l:"iş merkezi (yaylar)"},merdane:{x:230,y:500,l:"iş merkezi (merdane)"},
+  hassas:{x:294,y:500,l:"iş merkezi (gömücü)"},gubre:{x:295,y:440,l:"iş merkezi (disk)"},cayir:{x:236,y:500,l:"iş merkezi (diskler)"},
+  tirmik:{x:262,y:500,l:"iş merkezi (rotor)"},aracapa:{x:272,y:500,l:"iş merkezi (ayaklar)"}};
 function sketchType(n){const t=(n||"").toLocaleLowerCase("tr");
-  if(/pulluk/.test(t))return"pulluk";if(/disk/.test(t))return"diskaro";if(/mibzer|ekim/.test(t))return"mibzer";
-  if(/pülveriz|ilaç|gübre/.test(t))return"ilac";return"kultivator"}
+  const R=[[/döner pulluk|çift yönlü|döner \(/,"doner"],[/diskli pulluk/,"diskpulluk"],[/pulluk/,"pulluk"],[/çizel|dip kazan|subsoil/,"cizel"],
+    [/ara çapa/,"aracapa"],[/rotovatör|çapa makinesi|freze/,"rotovator"],[/yaylı/,"yayli"],[/ot tırmı|döner tırmık|tırmık \(döner/,"tirmik"],
+    [/merdane|tapan|silindir/,"merdane"],[/hassas|pnömatik/,"hassas"],[/mibzer|ekim/,"mibzer"],[/gübre/,"gubre"],
+    [/pülveriz|ilaç/,"ilac"],[/çayır|biçme|biçer/,"cayir"],[/disk/,"diskaro"]];
+  for(const [re,k] of R)if(re.test(t))return k;return"kultivator"}
+// Ekipman listesi ve seçili makine kartı için küçük çizim
+function implThumb(n,cls){const d=document.createElement("div");d.className="thumb"+(cls?" "+cls:"");
+  d.style.backgroundImage=`url(cizim-${sketchType(n)}.webp)`;d.setAttribute("aria-hidden","true");return d}
 function setSketch(){
   const k=sketchType(st.imp.n),s=SKETCH[k];
   $("skImg").setAttribute("href","cizim-"+k+".webp");
+  $("iPic").style.backgroundImage=`url(cizim-${k}.webp)`;$("iPicName").textContent=st.imp.n||"";
   $("skWLine").setAttribute("d",`M${s.x} ${s.y} V566`);$("skWDot").setAttribute("cx",s.x);$("skWDot").setAttribute("cy",s.y);
   $("skC").setAttribute("d",`M${s.x+6} 552 H427`);$("skCL").setAttribute("x",(s.x+433)/2);
   const wl=$("skWL");wl.textContent=s.l;wl.setAttribute("x",Math.max(20,s.x-140));
